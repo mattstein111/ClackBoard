@@ -69,6 +69,10 @@ Topics: `clackboard/message` (in), `clackboard/state` (retained, current message
 
 ClackBoard targets Raspberry Pi OS Lite with no desktop. pygame draws straight to the display through SDL's KMS/DRM driver. A Pi 3 outputs 1080p, and a 4K TV upscales it.
 
+## License
+
+MIT, see [LICENSE](LICENSE).
+
 ## Disclaimer
 
 ClackBoard is an independent hobby project. It is not affiliated with, endorsed by, or sponsored by Vestaboard, Inc. Vestaboard is a trademark of its owner, mentioned here only to describe compatibility with its message format.
