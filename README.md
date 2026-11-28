@@ -1,6 +1,6 @@
 # ClackBoard
 
-A split-flap message board for a TV, written in Python and pygame. Built to run on a Raspberry Pi 3 over HDMI, with a flap sound for every flip and Home Assistant integration over MQTT.
+A split-flap message board app for smart TVs. Messages come from Home Assistant, and every flip clacks.
 
 [![ClackBoard flipping to the Toronto weather](docs/demo.gif)](docs/demo.mp4)
 
@@ -11,27 +11,46 @@ A split-flap message board for a TV, written in Python and pygame. Built to run 
 - 22 x 6 board with letters, digits, punctuation, and colour tiles
 - Each module flips forward through its drum, staggered like a real board
 - Synthesised flap clacks, panned left to right, with no sample files needed
-- MQTT input with Home Assistant discovery (shows up as a text entity)
+- Talks to Home Assistant directly over its WebSocket API, with no MQTT or extra services
 - Accepts plain text, colour tags, or the Vestaboard Read/Write API character grid
+- One web codebase, targeting Samsung Tizen TVs and Google TV
 
-![Mid-flip](docs/flip.png)
+## How it works
 
-## Run
+The app connects out to Home Assistant and watches one entity, by default `input_text.clackboard_message`. When that entity's state changes, the board flips to the new message. Anything in Home Assistant that can set a text helper can drive the board: automations, scripts, dashboards, or voice.
 
-```sh
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m clackboard --demo              # cycle sample messages
-.venv/bin/python -m clackboard --message "HELLO"   # one message
-.venv/bin/python -m clackboard --windowed --size 1280x720
+```yaml
+action: input_text.set_value
+target:
+  entity_id: input_text.clackboard_message
+data:
+  value: "GOOD MORNING"
 ```
 
-Press `Esc` or `q` to quit. Use `--mute` to turn off sound.
+## Setup
 
-Headless screenshots, handy for development:
+1. In Home Assistant, create a **Text** helper named `clackboard_message`, and set its maximum length to 255.
+2. Create a long-lived access token (Profile, Security).
+3. Copy `.env.example` to `.env` and fill it in.
+4. Build:
 
 ```sh
-.venv/bin/python -m clackboard --message "HELLO" --screenshot "out_{t}.png" --at 1500,7000
+npm install
+npm run build          # dist/ for any browser
+npm run build:tizen    # dist/ plus the Tizen config.xml
 ```
+
+`.env` is baked into `dist/app.js` at build time. Never publish a build that contains your token.
+
+## Development
+
+```sh
+npm run dev                      # rebuild on change
+node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message + Enter to push it
+# open http://localhost:8123/?ha=http://localhost:8123&token=dev
+```
+
+URL parameters override `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`.
 
 ## Messages
 
@@ -41,35 +60,17 @@ Headless screenshots, handy for development:
 | Line breaks | `LINE ONE\nLINE TWO` |
 | Colour tiles | `{red}{orange}{yellow}{green}{blue}{violet}{white}{black}` |
 | Character codes | `{63}` |
-| JSON text | `{"text": "HELLO"}` |
 | Character grid (6 rows x 22 codes) | `{"characters": [[0, 8, 5, ...], ...]}` |
 
-## Home Assistant
+Home Assistant text helpers hold at most 255 characters, so a full character grid will not fit in one.
 
-Set the broker in the environment:
+## Platforms
 
-| Variable | Default |
+| Platform | Status |
 |---|---|
-| `CLACKBOARD_MQTT_HOST` | (none, MQTT off) |
-| `CLACKBOARD_MQTT_PORT` | `1883` |
-| `CLACKBOARD_MQTT_USER` | |
-| `CLACKBOARD_MQTT_PASS` | |
-| `CLACKBOARD_MQTT_PREFIX` | `clackboard` |
-
-On connect, ClackBoard publishes a discovery config, so a **ClackBoard Message** text entity appears in Home Assistant. Setting its value sends a message to the board. Automations can also publish directly:
-
-```yaml
-action: mqtt.publish
-data:
-  topic: clackboard/message
-  payload: "GOOD MORNING"
-```
-
-Topics: `clackboard/message` (in), `clackboard/state` (retained, current message), `clackboard/availability`.
-
-## Raspberry Pi
-
-ClackBoard targets Raspberry Pi OS Lite with no desktop. pygame draws straight to the display through SDL's KMS/DRM driver. A Pi 3 outputs 1080p, and a 4K TV upscales it.
+| Any modern browser | Works |
+| Samsung Tizen (2018 and later) | Packaging config in `tizen/`; not yet tested on a TV |
+| Google TV / Android TV | Planned: a thin WebView app |
 
 ## License
 

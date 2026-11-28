@@ -1,0 +1,156 @@
+import { CODE_TO_CHAR, COLOR_TILES, COLS, DRUM, DRUM_POS, Grid, ROWS } from "./chars";
+
+const BG = "#0c0c0c";
+const TILE = "#181818";
+const GLYPH = "#f0f0ec";
+const SEAM = "#060606";
+
+const STEP_MS = 60; // one flap drop
+const STAGGER_MS = 350; // max random start delay per module
+
+interface Tile {
+  pos: number; // index into DRUM
+  target: number;
+  nextAt: number;
+  prog: number | null; // null when idle, else 0..1 through the current drop
+  drawn: string; // last drawn state key, to skip unchanged tiles
+}
+
+type Halves = [top: HTMLCanvasElement, bottom: HTMLCanvasElement, topShaded: HTMLCanvasElement];
+
+function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext("2d")!];
+}
+
+export class Board {
+  private tiles: Tile[][];
+  private halves = new Map<number, Halves>();
+  private tw: number;
+  private th: number;
+  private gx: number;
+  private gy: number;
+  private ox: number;
+  private oy: number;
+
+  constructor(private ctx: CanvasRenderingContext2D, w: number, h: number) {
+    this.gx = Math.max(4, Math.floor(w / 240));
+    this.gy = Math.max(8, Math.floor(h / 70));
+    let tw = (w * 0.94 - this.gx * (COLS - 1)) / COLS;
+    const th = Math.min(tw * 1.75, (h * 0.86 - this.gy * (ROWS - 1)) / ROWS);
+    tw = Math.min(tw, th / 1.75);
+    this.tw = Math.floor(tw);
+    this.th = Math.floor(th / 2) * 2;
+    this.ox = Math.floor((w - (this.tw * COLS + this.gx * (COLS - 1))) / 2);
+    this.oy = Math.floor((h - (this.th * ROWS + this.gy * (ROWS - 1))) / 2);
+    this.tiles = Array.from({ length: ROWS }, () =>
+      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, prog: null, drawn: "" })));
+    for (const code of DRUM) this.halves.set(code, this.render(code));
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  private render(code: number): Halves {
+    const { tw, th } = this;
+    const hh = th / 2;
+    const [full, g] = canvas(tw, th);
+    g.fillStyle = COLOR_TILES[code] ?? TILE;
+    g.fillRect(0, 0, tw, th);
+    const ch = CODE_TO_CHAR[code];
+    if (ch && ch !== " ") {
+      g.fillStyle = GLYPH;
+      g.font = `bold ${Math.round(th * 0.62)}px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.save();
+      g.translate(tw / 2, hh + th / 40);
+      g.scale(0.88, 1); // condensed, closer to split-flap lettering
+      g.fillText(ch, 0, 0);
+      g.restore();
+    }
+    g.fillStyle = SEAM;
+    g.fillRect(0, hh - 1, tw, Math.max(2, Math.round(th / 60)));
+    const [top, tg] = canvas(tw, hh);
+    tg.drawImage(full, 0, 0, tw, hh, 0, 0, tw, hh);
+    const [bottom, bg] = canvas(tw, hh);
+    bg.drawImage(full, 0, hh, tw, hh, 0, 0, tw, hh);
+    const [shaded, sg] = canvas(tw, hh);
+    sg.drawImage(top, 0, 0);
+    sg.fillStyle = "rgba(0,0,0,0.35)";
+    sg.fillRect(0, 0, tw, hh);
+    return [top, bottom, shaded];
+  }
+
+  set(grid: Grid, now: number): void {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = this.tiles[r][c];
+        t.target = DRUM_POS[grid[r][c]] ?? 0;
+        if (t.target !== t.pos && t.prog === null) {
+          t.prog = 0;
+          t.nextAt = now + Math.random() * STAGGER_MS;
+        }
+      }
+    }
+  }
+
+  busy(): boolean {
+    return this.tiles.some((row) => row.some((t) => t.prog !== null));
+  }
+
+  /** Advance animation; returns column fractions (0 left, 1 right) of flaps that landed, for sound. */
+  update(now: number): number[] {
+    const landed: number[] = [];
+    for (const row of this.tiles) {
+      row.forEach((t, c) => {
+        if (t.prog === null || now < t.nextAt) return;
+        t.prog = (now - t.nextAt) / STEP_MS;
+        while (t.prog !== null && t.prog >= 1) {
+          t.pos = (t.pos + 1) % DRUM.length;
+          landed.push(c / (COLS - 1));
+          if (t.pos === t.target) {
+            t.prog = null;
+            break;
+          }
+          t.nextAt += STEP_MS;
+          t.prog = (now - t.nextAt) / STEP_MS;
+        }
+      });
+    }
+    return landed;
+  }
+
+  /** Redraw only tiles whose visible state changed; TV browsers are slow at full-screen fills. */
+  draw(): void {
+    const { ctx, tw, th } = this;
+    const hh = th / 2;
+    this.tiles.forEach((row, r) => {
+      const y = this.oy + r * (th + this.gy);
+      row.forEach((t, c) => {
+        const p = t.prog !== null && t.prog > 0 ? t.prog : 0;
+        const key = `${t.pos}:${p.toFixed(2)}`;
+        if (key === t.drawn) return;
+        t.drawn = key;
+        const x = this.ox + c * (tw + this.gx);
+        const cur = this.halves.get(DRUM[t.pos])!;
+        if (p === 0) {
+          ctx.drawImage(cur[0], x, y);
+          ctx.drawImage(cur[1], x, y + hh);
+          return;
+        }
+        const nxt = this.halves.get(DRUM[(t.pos + 1) % DRUM.length])!;
+        ctx.drawImage(nxt[0], x, y);
+        ctx.drawImage(cur[1], x, y + hh);
+        if (p < 0.5) {
+          const fh = Math.max(1, Math.round(hh * (1 - 2 * p)));
+          ctx.drawImage(cur[2], x, y + hh - fh, tw, fh);
+        } else {
+          const fh = Math.max(1, Math.round(hh * (2 * p - 1)));
+          ctx.drawImage(nxt[1], x, y + hh, tw, fh);
+        }
+      });
+    });
+  }
+}
