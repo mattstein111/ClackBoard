@@ -2,7 +2,9 @@
 
 A split-flap message board for a TV, written in Python and pygame. Built to run on a Raspberry Pi 3 over HDMI, with a flap sound for every flip and Home Assistant integration over MQTT.
 
-![ClackBoard](docs/screenshot.png)
+[![ClackBoard flipping to the Toronto weather](docs/demo.gif)](docs/demo.mp4)
+
+*Click for the [video with sound](docs/demo.mp4).*
 
 ## Features
 
