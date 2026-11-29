@@ -1,0 +1,8 @@
+// Build settings for the tvOS app. Put your signing team and a bundle ID of your own in
+// Local.xcconfig (gitignored), for example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   PRODUCT_BUNDLE_IDENTIFIER = com.yourname.clackboard
+PRODUCT_BUNDLE_IDENTIFIER = com.example.clackboard
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+#include? "Local.xcconfig"
