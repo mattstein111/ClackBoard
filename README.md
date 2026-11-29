@@ -72,6 +72,36 @@ Home Assistant text helpers hold at most 255 characters, so a full character gri
 | Samsung Tizen (2018 and later) | Packaging config in `tizen/`; not yet tested on a TV |
 | Google TV / Android TV | Planned: a thin WebView app |
 
+## Install on a Samsung TV (Tizen)
+
+> Not yet tested on a real TV. Menu names vary by model year; these steps follow Samsung's standard developer flow.
+
+You need a Samsung smart TV from 2018 or later, a computer on the same network, and a Samsung account.
+
+1. **Enable Developer Mode on the TV.** Open the **Apps** panel and enter `1 2 3 4 5` on the remote (or on-screen number pad). Switch **Developer Mode** on, set **Host PC IP** to your computer's IP address, then turn the TV off and on again.
+2. **Install [Tizen Studio](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html)** on your computer. In its Package Manager, add the **Samsung TV Extensions** and **Samsung Certificate Extension**.
+3. **Connect to the TV.**
+   ```sh
+   sdb connect <TV_IP>
+   ```
+4. **Create a Samsung certificate.** In Tizen Studio, open **Tools → Certificate Manager**, create a new **Samsung** certificate profile (TV), and sign in with your Samsung account when asked. With the TV connected, its device ID (DUID) is added automatically. Note the profile name.
+5. **Build, package, and install.**
+   ```sh
+   npm install
+   npm run build:tizen
+   tizen package -t wgt -s <PROFILE_NAME> -- dist
+   tizen install -n ClackBoard.wgt -s <TV_IP>:26101 -- dist
+   tizen run -p ClckBrd001.ClackBoard -s <TV_IP>:26101
+   ```
+
+ClackBoard then appears in the TV's app list. To update it, rebuild and repeat step 5.
+
+Notes:
+
+- The app runs only while open in normal TV mode. On The Frame it does not run in Art Mode.
+- The certificate is tied to that TV. A different TV needs its device ID added to the certificate.
+- `dist/app.js` contains your Home Assistant token. Do not share the `.wgt`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
