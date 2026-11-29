@@ -52,6 +52,33 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message 
 
 URL parameters override `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`.
 
+## Install on Google TV or Android TV
+
+> Not yet tested on a device. Menu names vary by model.
+
+Works on Android TV 6.0 and later, including NVIDIA Shield, Chromecast with Google TV, and Google TV Streamer. You need a computer with [adb](https://developer.android.com/tools/releases/platform-tools) on the same network.
+
+1. **Build the APK.** Requires JDK 17 and the Android SDK (`ANDROID_HOME` set).
+   ```sh
+   npm install
+   npm run build:android     # writes ClackBoard.apk
+   ```
+2. **Enable developer options on the TV.** Go to **Settings → System → About** (Shield: **Settings → Device Preferences → About**) and select **Build** (or **Android TV OS build**) seven times.
+3. **Turn on debugging over the network.**
+   - **Shield and older Android TV:** in **Developer options**, turn on **Network debugging** (or **USB debugging**), then run `adb connect <TV_IP>:5555`.
+   - **Google TV (Android 11+):** in **Developer options**, turn on **Wireless debugging**, choose **Pair device with pairing code**, then run `adb pair <TV_IP>:<PAIR_PORT>` with the code shown, followed by `adb connect <TV_IP>:<PORT>`.
+4. **Install.** Accept the prompt on the TV the first time.
+   ```sh
+   adb install -r ClackBoard.apk
+   ```
+
+ClackBoard appears in the TV's apps row. To update it, rebuild and repeat step 4.
+
+Notes:
+
+- The APK is signed with your local debug key. Installing a build from a different computer requires uninstalling the old one first.
+- The APK contains your Home Assistant token. Do not share it.
+
 ## Messages
 
 | Input | Example |
@@ -70,7 +97,7 @@ Home Assistant text helpers hold at most 255 characters, so a full character gri
 |---|---|
 | Any modern browser | Works |
 | Samsung Tizen (2018 and later) | Packaging config in `tizen/`; not yet tested on a TV |
-| Google TV / Android TV | Planned: a thin WebView app |
+| Google TV / Android TV (NVIDIA Shield, Chromecast with Google TV, Google TV Streamer) | WebView app in `android/`; not yet tested on a device |
 
 ## Install on a Samsung TV (Tizen)
 
