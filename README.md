@@ -13,7 +13,7 @@ A split-flap message board app for smart TVs. Messages come from Home Assistant,
 - Synthesised flap clacks, panned left to right, with no sample files needed
 - Talks to Home Assistant directly over its WebSocket API, with no MQTT or extra services
 - Accepts plain text, colour tags, or the Vestaboard Read/Write API character grid
-- One web codebase, targeting Samsung Tizen TVs and Google TV
+- One web codebase for Samsung Tizen TVs and Google TV, plus a native Apple TV app
 
 ## How it works
 
@@ -71,6 +71,7 @@ Home Assistant text helpers hold at most 255 characters, so a full character gri
 | Any modern browser | Works |
 | Samsung Tizen (2018 and later) | Packaging config in `tizen/`; not yet tested on a TV |
 | Google TV / Android TV | Planned: a thin WebView app |
+| Apple TV (tvOS 17 and later) | Native app in `tvos/`; tested in the Apple TV simulator, not yet on a device |
 
 ## Install on a Samsung TV (Tizen)
 
@@ -101,6 +102,46 @@ Notes:
 - The app runs only while open in normal TV mode. On The Frame it does not run in Art Mode.
 - The certificate is tied to that TV. A different TV needs its device ID added to the certificate.
 - `dist/app.js` contains your Home Assistant token. Do not share the `.wgt`.
+
+## Install on Apple TV
+
+tvOS has no web view, so the Apple TV version is a native Swift app in `tvos/` that behaves the same as the web app: same layout, drum order, timing, sound and Home Assistant connection.
+
+You need a Mac with Xcode, an Apple TV on the same network, and an Apple ID.
+
+1. **Configure.** Copy `tvos/Config.example.plist` to `tvos/Config.plist` and fill in your Home Assistant URL, long-lived access token and entity. `Config.plist` is gitignored. Plain `http://` works for addresses on your local network.
+2. **Open the project.** Open `tvos/ClackBoard.xcodeproj` in Xcode.
+3. **Set up signing.** Select the **ClackBoard** target, open **Signing & Capabilities**, choose your team (sign in to your Apple ID under **Xcode > Settings > Accounts** if it is not listed), and change the bundle identifier to one of your own, such as `com.yourname.clackboard`. To keep these settings out of the project file, put them in `tvos/Local.xcconfig` (gitignored) instead:
+   ```
+   DEVELOPMENT_TEAM = ABCDE12345
+   PRODUCT_BUNDLE_IDENTIFIER = com.yourname.clackboard
+   ```
+4. **Pair the Apple TV with Xcode.** On the Apple TV, open **Settings > Remotes and Devices > Remote App and Devices**. In Xcode, open **Window > Devices and Simulators**, select the Apple TV when it appears, click **Pair**, and enter the code shown on the TV.
+5. **Run.** Choose the Apple TV as the run destination and press **Run** (Cmd-R). The first time, Xcode prepares the device, which can take a few minutes.
+
+ClackBoard then stays on the Apple TV's home screen. The app keeps the screen awake while it is open.
+
+Notes:
+
+- **App expiry:** with a free Apple ID, apps you install this way stop launching after 7 days, and you need to run them from Xcode again. With a paid Apple Developer Program membership, they last a year.
+- The app asks for local network access the first time it connects to Home Assistant. Allow it.
+- The built app contains your token. Do not share it.
+
+To build from the command line, or to try it in the Apple TV simulator:
+
+```sh
+cd tvos
+xcodebuild -project ClackBoard.xcodeproj -scheme ClackBoard -sdk appletvsimulator \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+```
+
+In the simulator, launch arguments override `Config.plist`, like the web app's URL parameters: `-ha <url> -token <token> -entity <id> -message <text> -demo 1 -mute 1`. For example, against the mock Home Assistant:
+
+```sh
+node ../tools/mock-ha.mjs   # in a second terminal, from tvos/
+xcrun simctl install booted build/Build/Products/Debug-appletvsimulator/ClackBoard.app
+xcrun simctl launch booted com.example.clackboard -ha http://localhost:8123 -token dev
+```
 
 ## License
 

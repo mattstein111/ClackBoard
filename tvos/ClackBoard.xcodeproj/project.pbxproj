@@ -1,0 +1,252 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		D61EE6F4AFEEC6DA520EEE37 /* Board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F8C5257FE170974906C91C4 /* Board.swift */; };
+		50F61B380B45220742BF18DB /* Chars.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14A501099EA42B3ED9608A9 /* Chars.swift */; };
+		F8F9FC1F20F8534C650B92AE /* ClackBoardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C11C186DE1547AFE07074F /* ClackBoardApp.swift */; };
+		A648641B912C46D8D904B1B7 /* FlapSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F342C9F5E1F58D23E26DA1 /* FlapSound.swift */; };
+		E046FF90F018548F67E9E8AC /* HomeAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C163875AA35D52372A8545 /* HomeAssistant.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		D2A57DC1D883FD21FB995169 /* ClackBoard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClackBoard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0F8C5257FE170974906C91C4 /* Board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Board.swift; sourceTree = "<group>"; };
+		A14A501099EA42B3ED9608A9 /* Chars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chars.swift; sourceTree = "<group>"; };
+		58C11C186DE1547AFE07074F /* ClackBoardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClackBoardApp.swift; sourceTree = "<group>"; };
+		91F342C9F5E1F58D23E26DA1 /* FlapSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlapSound.swift; sourceTree = "<group>"; };
+		62C163875AA35D52372A8545 /* HomeAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistant.swift; sourceTree = "<group>"; };
+		BB5944C6515D6D2B678426AB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		06CF9B5775BCF621072FED01 /* ClackBoard.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ClackBoard.xcconfig; sourceTree = "<group>"; };
+		1A79A4D60DE6718E8E5B326E /* Config.example.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Config.example.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2B731CEFC6751AAE0EC69B98 = {
+			isa = PBXGroup;
+			children = (
+				D8DBA3F9900DD17689CA0C4D /* ClackBoard */,
+				06CF9B5775BCF621072FED01 /* ClackBoard.xcconfig */,
+				1A79A4D60DE6718E8E5B326E /* Config.example.plist */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		86024CAD1E83101D97359D73 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D2A57DC1D883FD21FB995169 /* ClackBoard.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D8DBA3F9900DD17689CA0C4D /* ClackBoard */ = {
+			isa = PBXGroup;
+			children = (
+				0F8C5257FE170974906C91C4 /* Board.swift */,
+				A14A501099EA42B3ED9608A9 /* Chars.swift */,
+				58C11C186DE1547AFE07074F /* ClackBoardApp.swift */,
+				91F342C9F5E1F58D23E26DA1 /* FlapSound.swift */,
+				62C163875AA35D52372A8545 /* HomeAssistant.swift */,
+				BB5944C6515D6D2B678426AB /* Info.plist */,
+			);
+			path = ClackBoard;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* ClackBoard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1E41464B1A200CDDF122F50 /* Build configuration list for PBXNativeTarget "ClackBoard" */;
+			buildPhases = (
+				F2AB5FB218DA8B84623F4557 /* Sources */,
+				4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */,
+				55B558C7EF820E6E00E5993B /* Resources */,
+				3205C0DED576131EA255AD2B /* Copy Config.plist */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ClackBoard;
+			productName = ClackBoard;
+			productReference = D2A57DC1D883FD21FB995169 /* ClackBoard.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = D60AB4BCFA2DE420FB18CE1F /* Build configuration list for PBXProject "ClackBoard" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 2B731CEFC6751AAE0EC69B98;
+			productRefGroup = 86024CAD1E83101D97359D73 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* ClackBoard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		55B558C7EF820E6E00E5993B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		3205C0DED576131EA255AD2B /* Copy Config.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Config.plist";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Config.plist holds your Home Assistant URL and token; fall back to the example when it is missing.\nsrc=\"${SRCROOT}/Config.plist\"\n[ -f \"$src\" ] || src=\"${SRCROOT}/Config.example.plist\"\ncp \"$src\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Config.plist\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F2AB5FB218DA8B84623F4557 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D61EE6F4AFEEC6DA520EEE37 /* Board.swift in Sources */,
+				50F61B380B45220742BF18DB /* Chars.swift in Sources */,
+				F8F9FC1F20F8534C650B92AE /* ClackBoardApp.swift in Sources */,
+				A648641B912C46D8D904B1B7 /* FlapSound.swift in Sources */,
+				E046FF90F018548F67E9E8AC /* HomeAssistant.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		2D53B50AE2273FABAAF8B8FA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		D4B2141B77146EF47E948847 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Release;
+		};
+		FA7C752E798F561D7D156D98 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 06CF9B5775BCF621072FED01 /* ClackBoard.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ClackBoard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		22F75101C717335ACF4089A0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 06CF9B5775BCF621072FED01 /* ClackBoard.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ClackBoard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D60AB4BCFA2DE420FB18CE1F /* Build configuration list for PBXProject "ClackBoard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D53B50AE2273FABAAF8B8FA /* Debug */,
+				D4B2141B77146EF47E948847 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1E41464B1A200CDDF122F50 /* Build configuration list for PBXNativeTarget "ClackBoard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA7C752E798F561D7D156D98 /* Debug */,
+				22F75101C717335ACF4089A0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

@@ -4,3 +4,7 @@ dist/
 *.wgt
 *.apk
 shots/
+tvos/Config.plist
+tvos/Local.xcconfig
+tvos/build/
+xcuserdata/
