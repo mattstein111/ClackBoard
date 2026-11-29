@@ -7,7 +7,7 @@ import { FlapSound } from "./sound";
 
 // Optional defaults injected at build time from .env. Settings saved on the setup screen
 // override them, and URL parameters override both for development.
-declare const __CONFIG__: { haUrl: string; haToken: string; entity: string; timer: string };
+declare const __CONFIG__: { haUrl: string; haToken: string; entity: string };
 declare const tizen: { application: { getCurrentApplication(): { exit(): void } } } | undefined;
 
 const KEY_ENTER = 13;
@@ -43,7 +43,6 @@ function start(): void {
     message = text;
     if (timerText === null) board.set(parse(text), now + 300);
   };
-  const timerEntity = param("timer") ?? __CONFIG__.timer;
 
   const saved = loadSettings();
   let current: Partial<Settings> = {
@@ -58,10 +57,7 @@ function start(): void {
     ha?.close();
     current = s;
     status.textContent = "";
-    ha = new HomeAssistant(s.haUrl, s.token, [s.entity, timerEntity], (st) => {
-      if (st.entity_id === timerEntity) countdown.update(st);
-      else if (st.state && st.state !== "unknown" && st.state !== "unavailable") show(st.state);
-    }, (st) => {
+    ha = new HomeAssistant(s.haUrl, s.token, s.entity, show, (cmd) => countdown.command(cmd), (st) => {
       // Stay quiet when healthy; only show problems, in a corner.
       if (st === "connected") status.textContent = "";
       else if (st === "disconnected") status.textContent = "NOT CONNECTED TO HOME ASSISTANT \u00b7 PRESS OK FOR SETTINGS";

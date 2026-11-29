@@ -18,7 +18,6 @@ const config = {
   haUrl: e.CLACKBOARD_HA_URL ?? "",
   haToken: e.CLACKBOARD_HA_TOKEN ?? "",
   entity: e.CLACKBOARD_ENTITY ?? "input_text.clackboard_message",
-  timer: e.CLACKBOARD_TIMER ?? "timer.clackboard",
 };
 
 mkdirSync("dist", { recursive: true });
