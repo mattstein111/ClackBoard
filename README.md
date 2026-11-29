@@ -52,11 +52,12 @@ To skip the setup screen on your own builds, copy `.env.example` to `.env` and f
 
 ```sh
 npm run dev                      # rebuild on change
-node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message + Enter to push it
+node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message + Enter to push it,
+                                 # or /timer 90, /pause, /resume, /cancel
 # open http://localhost:8123/?ha=http://localhost:8123&token=dev
 ```
 
-URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`.
+URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `timer`, `message`, `demo`, `mute`.
 
 ## Install on Google TV or Android TV
 
@@ -96,6 +97,23 @@ Notes:
 | Character grid (6 rows x 22 codes) | `{"characters": [[0, 8, 5, ...], ...]}` |
 
 Home Assistant text helpers hold at most 255 characters, so a full character grid will not fit in one.
+
+## Timers
+
+ClackBoard also watches a [timer helper](https://www.home-assistant.io/integrations/timer/), `timer.clackboard` by default. While it runs, the board shows a live countdown, flipping one flap per second like a clock. When it is paused, the board says so. When it runs out, the board shows TIME'S UP for 30 seconds, then the last message returns. Messages that arrive during a timer wait until it ends.
+
+1. In Home Assistant, create a **Timer** helper named `clackboard`.
+2. Start it from anything in Home Assistant:
+
+```yaml
+action: timer.start
+target:
+  entity_id: timer.clackboard
+data:
+  duration: "00:10:00"
+```
+
+The countdown uses the TV's clock, which is normally set from the network. To watch a different timer, set `CLACKBOARD_TIMER` in `.env`, or use the `timer` URL parameter.
 
 ## Platforms
 

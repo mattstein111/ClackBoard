@@ -3,6 +3,13 @@
 
 export type Status = "connecting" | "connected" | "auth_failed" | "disconnected";
 
+export interface EntityState {
+  entity_id: string;
+  state: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  attributes: Record<string, any>;
+}
+
 function wsUrl(url: string): string {
   return url.replace(/^http/, "ws").replace(/\/$/, "") + "/api/websocket";
 }
@@ -17,8 +24,8 @@ export class HomeAssistant {
   constructor(
     private url: string,
     private token: string,
-    private entityId: string,
-    private onMessage: (text: string) => void,
+    private entityIds: string[],
+    private onState: (s: EntityState) => void,
     private onStatus: (s: Status) => void = () => {},
   ) {
     this.connect();
@@ -72,27 +79,25 @@ export class HomeAssistant {
         this.statesId = this.send({ type: "get_states" });
         this.triggerId = this.send({
           type: "subscribe_trigger",
-          trigger: { platform: "state", entity_id: this.entityId },
+          // A state trigger with only entity_id also fires on attribute changes (timer pauses).
+          trigger: { platform: "state", entity_id: this.entityIds },
         });
         this.ping = window.setInterval(() => this.send({ type: "ping" }), 30000);
         break;
       case "result":
         if (msg.id === this.statesId && msg.success) {
-          const st = (msg.result as { entity_id: string; state: string }[])
-            .find((s) => s.entity_id === this.entityId);
-          if (st) this.deliver(st.state);
+          for (const st of msg.result as EntityState[]) {
+            if (this.entityIds.indexOf(st.entity_id) >= 0) this.onState(st);
+          }
         }
         break;
       case "event":
         if (msg.id === this.triggerId) {
-          this.deliver(msg.event?.variables?.trigger?.to_state?.state);
+          const st = msg.event?.variables?.trigger?.to_state;
+          if (st) this.onState(st);
         }
         break;
     }
-  }
-
-  private deliver(state: string | undefined): void {
-    if (state && state !== "unknown" && state !== "unavailable") this.onMessage(state);
   }
 }
 
