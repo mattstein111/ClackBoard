@@ -30,17 +30,23 @@ data:
 ## Setup
 
 1. In Home Assistant, create a **Text** helper named `clackboard_message`, and set its maximum length to 255.
-2. Create a long-lived access token (Profile, Security).
-3. Copy `.env.example` to `.env` and fill it in.
-4. Build:
+2. Create a long-lived access token (your profile, **Security** tab).
+3. Build and install ClackBoard for your TV (see the install sections below):
 
 ```sh
 npm install
 npm run build          # dist/ for any browser
 npm run build:tizen    # dist/ plus the Tizen config.xml
+npm run build:android  # ClackBoard.apk
 ```
 
-`.env` is baked into `dist/app.js` at build time. Never publish a build that contains your token.
+4. The first time ClackBoard opens, it shows a setup screen. Enter your Home Assistant address (for example `http://homeassistant.local:8123`), the token, and the entity, then select **Connect**. ClackBoard checks the connection before saving, and keeps the settings on the TV.
+
+A token is long to type with a remote. Typing with your phone is easier: the Google TV app's keyboard works on Google TV and Android TV, and the SmartThings app's remote has a keyboard for Samsung TVs. Both let you paste.
+
+Press **OK** on the remote while the board is showing to change the settings later.
+
+To skip the setup screen on your own builds, copy `.env.example` to `.env` and fill it in before building. `.env` is baked into `dist/app.js`, so never share a build made with it.
 
 ## Development
 
@@ -50,7 +56,7 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message 
 # open http://localhost:8123/?ha=http://localhost:8123&token=dev
 ```
 
-URL parameters override `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`.
+URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`.
 
 ## Install on Google TV or Android TV
 
@@ -77,7 +83,7 @@ ClackBoard appears in the TV's apps row. To update it, rebuild and repeat step 4
 Notes:
 
 - The APK is signed with your local debug key. Installing a build from a different computer requires uninstalling the old one first.
-- The APK contains your Home Assistant token. Do not share it.
+- If you built with a `.env`, the APK contains your Home Assistant token. Do not share it.
 
 ## Messages
 
@@ -128,11 +134,13 @@ Notes:
 
 - The app runs only while open in normal TV mode. On The Frame it does not run in Art Mode.
 - The certificate is tied to that TV. A different TV needs its device ID added to the certificate.
-- `dist/app.js` contains your Home Assistant token. Do not share the `.wgt`.
+- If you built with a `.env`, the `.wgt` contains your Home Assistant token. Do not share it.
 
 ## Install on Apple TV
 
 tvOS has no web view, so the Apple TV version is a native Swift app in `tvos/` that behaves the same as the web app: same layout, drum order, timing, sound and Home Assistant connection.
+
+The Apple TV app does not have the setup screen yet. It reads its settings from `Config.plist`, which is built into the app.
 
 You need a Mac with Xcode, an Apple TV on the same network, and an Apple ID.
 

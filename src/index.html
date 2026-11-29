@@ -8,11 +8,43 @@
     html, body { margin: 0; height: 100%; background: #0c0c0c; overflow: hidden; cursor: none; }
     #board { display: block; width: 100vw; height: 100vh; }
     #status { position: fixed; right: 2vw; bottom: 1.5vh; font: 14px sans-serif; color: #555; }
+    /* Setup screen, sized in vh so it reads from the sofa at any TV resolution. */
+    #setup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex;
+             align-items: center; justify-content: center; background: rgba(12, 12, 12, 0.88);
+             font-family: sans-serif; color: #f0f0ec; cursor: auto; }
+    #setup[hidden] { display: none; }
+    #setup .panel { width: 62vw; max-width: 1200px; padding: 4vh 4vw; background: #181818; border-radius: 1vh; }
+    #setup h1 { margin: 0 0 3vh; font-size: 4.4vh; letter-spacing: 0.3vh; }
+    #setup label { display: block; margin-bottom: 2.4vh; font-size: 2.4vh; color: #aaa; }
+    #setup input { display: block; box-sizing: border-box; width: 100%; margin-top: 0.8vh; padding: 1.2vh 1.4vh;
+                   font-size: 3vh; color: #f0f0ec; background: #0c0c0c; border: 0.3vh solid #333; border-radius: 0.6vh; }
+    #setup button { margin-top: 1vh; padding: 1.4vh 4vh; font-size: 3vh; font-weight: bold; color: #0c0c0c;
+                    background: #f0f0ec; border: 0.3vh solid #f0f0ec; border-radius: 0.6vh; }
+    #setup input:focus, #setup button:focus { outline: none; border-color: #FFB81C; box-shadow: 0 0 0 0.4vh #FFB81C; }
+    #setup-msg { min-height: 3.2vh; margin: 2.4vh 0 0; font-size: 2.6vh; color: #FFB81C; }
+    #setup .hint { margin: 2vh 0 0; font-size: 2.1vh; line-height: 1.4; color: #888; }
   </style>
 </head>
 <body>
   <canvas id="board"></canvas>
   <div id="status"></div>
+  <div id="setup" hidden>
+    <div class="panel">
+      <h1>CLACKBOARD SETUP</h1>
+      <label>Home Assistant address
+        <input id="ha-url" type="url" placeholder="http://homeassistant.local:8123"
+               autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Long-lived access token
+        <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Message entity
+        <input id="ha-entity" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <button id="connect">Connect</button>
+      <p id="setup-msg"></p>
+      <p class="hint">Create the token in Home Assistant under your profile, on the Security tab.
+        Long text is easier to type or paste from your phone, using the Google TV app or Samsung SmartThings as a keyboard.
+        Press OK on the board to come back here.</p>
+    </div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

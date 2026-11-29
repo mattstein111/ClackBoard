@@ -1,10 +1,16 @@
 import { Board } from "./board";
 import { layout, parse } from "./chars";
 import { HomeAssistant } from "./ha";
+import { loadSettings, Settings, Setup } from "./setup";
 import { FlapSound } from "./sound";
 
-// Injected at build time from .env; URL parameters override them for development.
+// Optional defaults injected at build time from .env. Settings saved on the setup screen
+// override them, and URL parameters override both for development.
 declare const __CONFIG__: { haUrl: string; haToken: string; entity: string };
+declare const tizen: { application: { getCurrentApplication(): { exit(): void } } } | undefined;
+
+const KEY_ENTER = 13;
+const KEY_BACK = 10009;
 
 const DEMO = [
   "HELLO",
@@ -30,15 +36,27 @@ function start(): void {
   let now = performance.now();
   const show = (text: string) => board.set(parse(text), now + 300);
 
-  const haUrl = param("ha") ?? __CONFIG__.haUrl;
-  const token = param("token") ?? __CONFIG__.haToken;
-  const entity = param("entity") ?? __CONFIG__.entity ?? "input_text.clackboard_message";
-  if (haUrl && token) {
-    new HomeAssistant(haUrl, token, entity, show, (s) => {
+  const saved = loadSettings();
+  let current: Partial<Settings> = {
+    haUrl: param("ha") ?? saved.haUrl ?? __CONFIG__.haUrl,
+    token: param("token") ?? saved.token ?? __CONFIG__.haToken,
+    entity: param("entity") ?? saved.entity ?? __CONFIG__.entity,
+  };
+  const complete = (s: Partial<Settings>): s is Settings => !!(s.haUrl && s.token && s.entity);
+
+  let ha: HomeAssistant | null = null;
+  const connect = (s: Settings) => {
+    ha?.close();
+    current = s;
+    status.textContent = "";
+    ha = new HomeAssistant(s.haUrl, s.token, s.entity, show, (st) => {
       // Stay quiet when healthy; only show problems, in a corner.
-      status.textContent = s === "connected" ? "" : s === "auth_failed" ? "HOME ASSISTANT: TOKEN REJECTED" : "";
+      if (st === "connected") status.textContent = "";
+      else if (st === "disconnected") status.textContent = "NOT CONNECTED TO HOME ASSISTANT \u00b7 PRESS OK FOR SETTINGS";
+      else if (st === "auth_failed") setup.show(current, "Home Assistant rejected the token.", false);
     });
-  }
+  };
+  const setup = new Setup(connect);
 
   const first = param("message");
   const demo = param("demo") !== null;
@@ -46,10 +64,23 @@ function start(): void {
   let settledAt = 0;
   if (first) show(first);
   else if (demo) show(DEMO[demoIdx++]);
-  else if (!haUrl || !token) board.set(layout("CLACKBOARD\nNO HOME ASSISTANT\nCONFIGURED"), now + 300);
+  if (complete(current)) connect(current);
+  else if (!first && !demo) {
+    board.set(layout("CLACKBOARD"), now + 300);
+    setup.show(current);
+  }
 
   // Remote keys (and any key press in a browser) unlock audio where autoplay is blocked.
-  document.addEventListener("keydown", () => sound?.resume());
+  document.addEventListener("keydown", (e) => {
+    sound?.resume();
+    if (setup.isOpen) setup.key(e);
+    else if (e.keyCode === KEY_ENTER) {
+      e.preventDefault();
+      setup.show(current, "", complete(current));
+    } else if (e.keyCode === KEY_BACK && typeof tizen !== "undefined") {
+      tizen.application.getCurrentApplication().exit();
+    }
+  });
   sound?.resume();
 
   const frame = (t: number) => {

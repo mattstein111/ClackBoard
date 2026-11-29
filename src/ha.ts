@@ -3,11 +3,16 @@
 
 export type Status = "connecting" | "connected" | "auth_failed" | "disconnected";
 
+function wsUrl(url: string): string {
+  return url.replace(/^http/, "ws").replace(/\/$/, "") + "/api/websocket";
+}
+
 export class HomeAssistant {
   private ws: WebSocket | null = null;
   private nextId = 1;
   private retryMs = 1000;
   private ping: number | undefined;
+  private stopped = false;
 
   constructor(
     private url: string,
@@ -19,10 +24,18 @@ export class HomeAssistant {
     this.connect();
   }
 
+  close(): void {
+    this.stopped = true;
+    window.clearInterval(this.ping);
+    const ws = this.ws;
+    this.ws = null;
+    ws?.close();
+  }
+
   private connect(): void {
-    const wsUrl = this.url.replace(/^http/, "ws").replace(/\/$/, "") + "/api/websocket";
+    if (this.stopped) return;
     this.onStatus("connecting");
-    const ws = new WebSocket(wsUrl);
+    const ws = new WebSocket(wsUrl(this.url));
     this.ws = ws;
     ws.onmessage = (ev) => this.handle(JSON.parse(ev.data as string));
     ws.onclose = () => {
@@ -81,4 +94,35 @@ export class HomeAssistant {
   private deliver(state: string | undefined): void {
     if (state && state !== "unknown" && state !== "unavailable") this.onMessage(state);
   }
+}
+
+// One-shot check for the setup screen. Resolves to null when the token works and the
+// entity exists, otherwise to a message for the user.
+export function testConnection(url: string, token: string, entityId: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    let ws: WebSocket | undefined;
+    const done = (err: string | null) => {
+      window.clearTimeout(timer);
+      if (ws) ws.onclose = ws.onerror = null;
+      ws?.close();
+      resolve(err);
+    };
+    const timer = window.setTimeout(() => done("Home Assistant did not answer. Check the address."), 10000);
+    try {
+      ws = new WebSocket(wsUrl(url));
+    } catch {
+      return done("That address is not valid.");
+    }
+    ws.onerror = ws.onclose = () => done("Could not reach Home Assistant at that address.");
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data as string);
+      if (m.type === "auth_required") ws!.send(JSON.stringify({ type: "auth", access_token: token }));
+      else if (m.type === "auth_invalid") done("Home Assistant rejected the token.");
+      else if (m.type === "auth_ok") ws!.send(JSON.stringify({ id: 1, type: "get_states" }));
+      else if (m.type === "result" && m.id === 1) {
+        const found = m.success && (m.result as { entity_id: string }[]).some((s) => s.entity_id === entityId);
+        done(found ? null : `Connected, but ${entityId} does not exist in Home Assistant.`);
+      }
+    };
+  });
 }
