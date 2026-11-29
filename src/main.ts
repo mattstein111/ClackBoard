@@ -1,5 +1,6 @@
 import { Board } from "./board";
 import { layout, parse } from "./chars";
+import { Countdown } from "./countdown";
 import { HomeAssistant } from "./ha";
 import { loadSettings, Settings, Setup } from "./setup";
 import { FlapSound } from "./sound";
@@ -34,7 +35,14 @@ function start(): void {
   const status = document.getElementById("status")!;
 
   let now = performance.now();
-  const show = (text: string) => board.set(parse(text), now + 300);
+  // The latest message stays underneath a running timer and comes back when it ends.
+  let message = "";
+  let timerText: string | null = null;
+  const countdown = new Countdown();
+  const show = (text: string) => {
+    message = text;
+    if (timerText === null) board.set(parse(text), now + 300);
+  };
 
   const saved = loadSettings();
   let current: Partial<Settings> = {
@@ -49,7 +57,7 @@ function start(): void {
     ha?.close();
     current = s;
     status.textContent = "";
-    ha = new HomeAssistant(s.haUrl, s.token, s.entity, show, (st) => {
+    ha = new HomeAssistant(s.haUrl, s.token, s.entity, show, (cmd) => countdown.command(cmd), (st) => {
       // Stay quiet when healthy; only show problems, in a corner.
       if (st === "connected") status.textContent = "";
       else if (st === "disconnected") status.textContent = "NOT CONNECTED TO HOME ASSISTANT \u00b7 PRESS OK FOR SETTINGS";
@@ -87,6 +95,12 @@ function start(): void {
     now = t;
     const landed = board.update(t);
     sound?.play(landed);
+    const tt = countdown.text();
+    if (tt !== timerText) {
+      if (tt !== null) board.set(layout(tt), t, timerText !== null);
+      else board.set(parse(message), t);
+      timerText = tt;
+    }
     board.draw();
     if (demo && !board.busy()) {
       settledAt = settledAt || t;

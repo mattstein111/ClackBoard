@@ -13,6 +13,7 @@ interface Tile {
   target: number;
   nextAt: number;
   prog: number | null; // null when idle, else 0..1 through the current drop
+  jump: number | null; // drum position the current flap lands on, when skipping the drum
   drawn: string; // last drawn state key, to skip unchanged tiles
 }
 
@@ -46,7 +47,7 @@ export class Board {
     this.ox = Math.floor((w - (this.tw * COLS + this.gx * (COLS - 1))) / 2);
     this.oy = Math.floor((h - (this.th * ROWS + this.gy * (ROWS - 1))) / 2);
     this.tiles = Array.from({ length: ROWS }, () =>
-      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, prog: null, drawn: "" })));
+      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, prog: null, jump: null, drawn: "" })));
     for (const code of DRUM) this.halves.set(code, this.render(code));
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, w, h);
@@ -83,12 +84,28 @@ export class Board {
     return [top, bottom, shaded];
   }
 
-  set(grid: Grid, now: number): void {
+  /**
+   * Flip to a new grid. With `direct`, each changed tile drops a single flap straight to its
+   * new character with no stagger, like a clock's digit drum. The countdown needs this: the
+   * full drum only turns forward, so 9 to 8 would take a whole revolution (several seconds).
+   */
+  set(grid: Grid, now: number, direct = false): void {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const t = this.tiles[r][c];
         t.target = DRUM_POS[grid[r][c]] ?? 0;
-        if (t.target !== t.pos && t.prog === null) {
+        if (direct) {
+          const heading = t.jump ?? (t.prog === null ? t.pos : -1);
+          if (t.target === heading) continue;
+          if (t.jump !== null) t.pos = t.jump;
+          if (t.target === t.pos) {
+            t.jump = t.prog = null;
+            continue;
+          }
+          t.jump = t.target;
+          t.prog = 0;
+          t.nextAt = now;
+        } else if (t.target !== t.pos && t.prog === null) {
           t.prog = 0;
           t.nextAt = now + Math.random() * STAGGER_MS;
         }
@@ -108,7 +125,8 @@ export class Board {
         if (t.prog === null || now < t.nextAt) return;
         t.prog = (now - t.nextAt) / STEP_MS;
         while (t.prog !== null && t.prog >= 1) {
-          t.pos = (t.pos + 1) % DRUM.length;
+          t.pos = t.jump ?? (t.pos + 1) % DRUM.length;
+          t.jump = null;
           landed.push(c / (COLS - 1));
           if (t.pos === t.target) {
             t.prog = null;
@@ -130,7 +148,7 @@ export class Board {
       const y = this.oy + r * (th + this.gy);
       row.forEach((t, c) => {
         const p = t.prog !== null && t.prog > 0 ? t.prog : 0;
-        const key = `${t.pos}:${p.toFixed(2)}`;
+        const key = `${t.pos}:${t.jump}:${p.toFixed(2)}`;
         if (key === t.drawn) return;
         t.drawn = key;
         const x = this.ox + c * (tw + this.gx);
@@ -140,7 +158,7 @@ export class Board {
           ctx.drawImage(cur[1], x, y + hh);
           return;
         }
-        const nxt = this.halves.get(DRUM[(t.pos + 1) % DRUM.length])!;
+        const nxt = this.halves.get(DRUM[t.jump ?? (t.pos + 1) % DRUM.length])!;
         ctx.drawImage(nxt[0], x, y);
         ctx.drawImage(cur[1], x, y + hh);
         if (p < 0.5) {

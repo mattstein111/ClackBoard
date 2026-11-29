@@ -1,6 +1,7 @@
 // Fake Home Assistant for local development: serves dist/ and speaks enough of the
 // WebSocket API (auth, get_states, subscribe_trigger) to drive the board.
 //   node tools/mock-ha.mjs [port]      then type a message + Enter to push it.
+//   Timer commands fire clackboard_timer events: /timer <seconds>, /pause, /resume, /cancel.
 // Open http://localhost:8123/?ha=http://localhost:8123&token=dev
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -11,6 +12,7 @@ const port = +(process.argv[2] ?? 8123);
 const ENTITY = "input_text.clackboard_message";
 let state = process.env.MESSAGE ?? "HELLO FROM\nHOME ASSISTANT";
 const subs = new Set();
+const eventSubs = new Set();
 
 const server = createServer((req, res) => {
   const file = req.url.startsWith("/app.js") ? "app.js" : "index.html";
@@ -31,9 +33,13 @@ new WebSocketServer({ server, path: "/api/websocket" }).on("connection", (ws) =>
       subs.add({ ws, id: m.id });
       return send({ id: m.id, type: "result", success: true, result: null });
     }
+    if (m.type === "subscribe_events" && m.event_type === "clackboard_timer") {
+      eventSubs.add({ ws, id: m.id });
+      return send({ id: m.id, type: "result", success: true, result: null });
+    }
     if (m.type === "ping") send({ id: m.id, type: "pong" });
   });
-  ws.on("close", () => subs.forEach((s) => s.ws === ws && subs.delete(s)));
+  ws.on("close", () => [subs, eventSubs].forEach((set) => set.forEach((s) => s.ws === ws && set.delete(s))));
 });
 
 function push(text) {
@@ -43,5 +49,15 @@ function push(text) {
   }
 }
 
+function command(line) {
+  const [cmd, arg] = line.split(/\s+/);
+  const action = { "/timer": "start", "/pause": "pause", "/resume": "resume", "/cancel": "cancel" }[cmd];
+  if (!action) return push(line.replace(/\\n/g, "\n"));
+  const data = action === "start" ? { action, duration: arg ?? "60" } : { action };
+  for (const { ws, id } of eventSubs) {
+    ws.send(JSON.stringify({ id, type: "event", event: { event_type: "clackboard_timer", data } }));
+  }
+}
+
 server.listen(port, () => console.log(`mock HA on http://localhost:${port} (token: dev)`));
-createInterface({ input: process.stdin }).on("line", (l) => l.trim() && push(l.replace(/\\n/g, "\n")));
+createInterface({ input: process.stdin }).on("line", (l) => l.trim() && command(l.trim()));
