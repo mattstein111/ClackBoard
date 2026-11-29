@@ -52,7 +52,8 @@ To skip the setup screen on your own builds, copy `.env.example` to `.env` and f
 
 ```sh
 npm run dev                      # rebuild on change
-node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message + Enter to push it
+node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message + Enter to push it,
+                                 # or /timer 90, /pause, /resume, /cancel
 # open http://localhost:8123/?ha=http://localhost:8123&token=dev
 ```
 
@@ -96,6 +97,59 @@ Notes:
 | Character grid (6 rows x 22 codes) | `{"characters": [[0, 8, 5, ...], ...]}` |
 
 Home Assistant text helpers hold at most 255 characters, so a full character grid will not fit in one.
+
+## Timers
+
+ClackBoard runs its own timers. Home Assistant only has to tell it to start one, which it does by firing a `clackboard_timer` event. While a timer runs, the board shows a live countdown, flipping one flap per second like a clock. When it is paused, the board says so. When it runs out, the board shows TIME'S UP for 30 seconds, then the last message returns. Messages that arrive during a timer wait until it ends.
+
+| Event data | Does |
+|---|---|
+| `action: start`, `duration: 600` (seconds), `"10:00"`, or `{minutes: 10}` | Starts or restarts the timer |
+| `action: pause` / `resume` / `cancel` | Pauses, resumes, or cancels it |
+
+This script starts a timer, so you can run it from a dashboard button or the Home Assistant phone app:
+
+```yaml
+script:
+  clackboard_timer:
+    alias: ClackBoard timer
+    fields:
+      duration:
+        name: Duration
+        required: true
+        selector:
+          duration: {}
+    sequence:
+      - event: clackboard_timer
+        event_data:
+          action: start
+          duration: "{{ duration }}"
+```
+
+This automation adds voice commands through Assist, such as "start a board timer for 10 minutes" or "cancel the board timer". The phrase says "board timer" so that it does not collide with Assist's built-in timers.
+
+```yaml
+automation:
+  - alias: ClackBoard timer by voice
+    triggers:
+      - trigger: conversation
+        command: "(start|set) [a] board timer for {minutes} minute[s]"
+        id: start
+      - trigger: conversation
+        command: "(cancel|stop) [the] board timer"
+        id: cancel
+    actions:
+      - event: clackboard_timer
+        event_data:
+          action: "{{ trigger.id }}"
+          duration: "{{ (trigger.slots.minutes | default(0) | int(0)) * 60 }}"
+      - set_conversation_response: "Done."
+```
+
+Notes:
+
+- Only admin users can listen for custom events, so the access token must belong to an admin user.
+- Events are not stored. A timer started while the TV is off or reconnecting does not appear.
 
 ## Platforms
 

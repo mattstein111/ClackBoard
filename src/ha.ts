@@ -19,6 +19,7 @@ export class HomeAssistant {
     private token: string,
     private entityId: string,
     private onMessage: (text: string) => void,
+    private onCommand: (data: Record<string, unknown>) => void,
     private onStatus: (s: Status) => void = () => {},
   ) {
     this.connect();
@@ -55,6 +56,7 @@ export class HomeAssistant {
 
   private statesId = 0;
   private triggerId = 0;
+  private commandsId = 0;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private handle(msg: any): void {
@@ -74,6 +76,9 @@ export class HomeAssistant {
           type: "subscribe_trigger",
           trigger: { platform: "state", entity_id: this.entityId },
         });
+        // Commands (timers) arrive as clackboard_timer events fired from HA scripts or automations.
+        // HA lets only admin users subscribe to custom events; without admin, timers just never arrive.
+        this.commandsId = this.send({ type: "subscribe_events", event_type: "clackboard_timer" });
         this.ping = window.setInterval(() => this.send({ type: "ping" }), 30000);
         break;
       case "result":
@@ -86,6 +91,8 @@ export class HomeAssistant {
       case "event":
         if (msg.id === this.triggerId) {
           this.deliver(msg.event?.variables?.trigger?.to_state?.state);
+        } else if (msg.id === this.commandsId && msg.event?.data) {
+          this.onCommand(msg.event.data);
         }
         break;
     }
