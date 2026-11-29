@@ -4,6 +4,10 @@ dist/
 *.wgt
 *.apk
 shots/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
 tvos/Config.plist
 tvos/Local.xcconfig
 tvos/build/
