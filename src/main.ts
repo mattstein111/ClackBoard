@@ -1,6 +1,6 @@
 import { Board } from "./board";
 import { layout, parse } from "./chars";
-import { Countdown } from "./countdown";
+import { Countdown, TIMES_UP } from "./countdown";
 import { HomeAssistant } from "./ha";
 import { loadSettings, Settings, Setup } from "./setup";
 import { FlapSound } from "./sound";
@@ -79,9 +79,16 @@ function start(): void {
   }
 
   // Remote keys (and any key press in a browser) unlock audio where autoplay is blocked.
+  // OK or a tap while TIME'S UP is showing silences the bell and brings the message back.
+  const dismissTimer = () => {
+    if (!countdown.dismiss()) return false;
+    sound?.stopRing();
+    return true;
+  };
   document.addEventListener("keydown", (e) => {
     sound?.resume();
     if (setup.isOpen) setup.key(e);
+    else if (e.keyCode === KEY_ENTER && dismissTimer()) e.preventDefault();
     else if (e.keyCode === KEY_ENTER) {
       e.preventDefault();
       setup.show(current, "", complete(current));
@@ -92,7 +99,7 @@ function start(): void {
   // Phones and tablets have no OK key, so a tap on the board opens the settings too.
   document.addEventListener("click", () => {
     sound?.resume();
-    if (!setup.isOpen) setup.show(current, "", complete(current));
+    if (!setup.isOpen && !dismissTimer()) setup.show(current, "", complete(current));
   });
   sound?.resume();
 
@@ -102,6 +109,8 @@ function start(): void {
     sound?.play(landed);
     const tt = countdown.text();
     if (tt !== timerText) {
+      if (tt === TIMES_UP) sound?.ring();
+      else sound?.stopRing();
       if (tt !== null) board.set(layout(tt), t, timerText !== null);
       else board.set(parse(message), t);
       timerText = tt;
