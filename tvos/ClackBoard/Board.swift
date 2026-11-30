@@ -24,6 +24,7 @@ private final class Tile {
   var target = 0
   var nextAt = 0.0
   var prog: Double? // nil when idle, else 0..1 through the current drop
+  var jump: Int? // drum position the current flap lands on, when skipping the drum
   var drawn = "" // last drawn state key, to skip unchanged tiles
   let top: SKSpriteNode // anchored on the seam, growing up
   let bottom: SKSpriteNode // anchored on the seam, growing down
@@ -126,12 +127,27 @@ final class Board {
     return (top, bottom, shaded)
   }
 
-  func set(_ grid: Grid, now: Double) {
+  /// Flip to a new grid. With `direct`, each changed tile drops a single flap straight to its
+  /// new character with no stagger, like a clock's digit drum. The countdown needs this: the
+  /// full drum only turns forward, so 9 to 8 would take a whole revolution (several seconds).
+  func set(_ grid: Grid, now: Double, direct: Bool = false) {
     for r in 0..<ROWS {
       for c in 0..<COLS {
         let t = tiles[r][c]
         t.target = DRUM_POS[grid[r][c]] ?? 0
-        if t.target != t.pos && t.prog == nil {
+        if direct {
+          let heading = t.jump ?? (t.prog == nil ? t.pos : -1)
+          if t.target == heading { continue }
+          if let j = t.jump { t.pos = j }
+          if t.target == t.pos {
+            t.jump = nil
+            t.prog = nil
+            continue
+          }
+          t.jump = t.target
+          t.prog = 0
+          t.nextAt = now
+        } else if t.target != t.pos && t.prog == nil {
           t.prog = 0
           t.nextAt = now + Double.random(in: 0..<STAGGER_MS)
         }
@@ -149,7 +165,8 @@ final class Board {
         guard t.prog != nil, now >= t.nextAt else { continue }
         t.prog = (now - t.nextAt) / STEP_MS
         while let p = t.prog, p >= 1 {
-          t.pos = (t.pos + 1) % DRUM.count
+          t.pos = t.jump ?? (t.pos + 1) % DRUM.count
+          t.jump = nil
           landed.append(Double(c) / Double(COLS - 1))
           if t.pos == t.target {
             t.prog = nil
@@ -168,7 +185,7 @@ final class Board {
     for row in tiles {
       for t in row {
         let p = (t.prog ?? 0) > 0 ? t.prog! : 0
-        let key = "\(t.pos):\(Int((p * 100).rounded()))"
+        let key = "\(t.pos):\(t.jump ?? -1):\(Int((p * 100).rounded()))"
         if key == t.drawn { continue }
         t.drawn = key
         let cur = halves[DRUM[t.pos]]!
@@ -178,7 +195,7 @@ final class Board {
           t.flap.isHidden = true
           continue
         }
-        let nxt = halves[DRUM[(t.pos + 1) % DRUM.count]]!
+        let nxt = halves[DRUM[t.jump ?? (t.pos + 1) % DRUM.count]]!
         t.top.texture = nxt.top
         t.bottom.texture = cur.bottom
         t.flap.isHidden = false

@@ -134,17 +134,26 @@ func parse(_ input: String) -> Grid {
   return layout(jsString(data))
 }
 
-/// JavaScript's Number(x), reduced to a tile code; anything that is not a whole number is -1 (blank).
-private func jsNumberCode(_ v: Any) -> Int {
-  let d: Double
+/// JavaScript's Number(x) for values that came out of JSON.
+func jsNumber(_ v: Any) -> Double {
   switch v {
-  case is NSNull: d = 0
-  case let n as NSNumber: d = n.doubleValue
+  case is NSNull: return 0
+  case let n as NSNumber: return n.doubleValue
   case let s as String:
     let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-    d = t.isEmpty ? 0 : (Double(t) ?? .nan)
-  default: d = .nan
+    // Swift also accepts "inf" and "nan", which Number() does not.
+    if t.isEmpty { return 0 }
+    if t.lowercased().contains("inf") || t.lowercased().contains("nan") {
+      return ["Infinity", "+Infinity"].contains(t) ? .infinity : t == "-Infinity" ? -.infinity : .nan
+    }
+    return Double(t) ?? .nan
+  default: return .nan
   }
+}
+
+/// JavaScript's Number(x), reduced to a tile code; anything that is not a whole number is -1 (blank).
+private func jsNumberCode(_ v: Any) -> Int {
+  let d = jsNumber(v)
   return d.isFinite && d == d.rounded() && abs(d) < 1e6 ? Int(d) : -1
 }
 

@@ -7,6 +7,7 @@
 	objects = {
 /* Begin PBXBuildFile section */
 		D61EE6F4AFEEC6DA520EEE37 /* Board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F8C5257FE170974906C91C4 /* Board.swift */; };
+		358225252B3A6DC50EE07C2C /* Countdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853F3C0B382EC2D26A6E95E5 /* Countdown.swift */; };
 		50F61B380B45220742BF18DB /* Chars.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14A501099EA42B3ED9608A9 /* Chars.swift */; };
 		F8F9FC1F20F8534C650B92AE /* ClackBoardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C11C186DE1547AFE07074F /* ClackBoardApp.swift */; };
 		A648641B912C46D8D904B1B7 /* FlapSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F342C9F5E1F58D23E26DA1 /* FlapSound.swift */; };
@@ -16,6 +17,7 @@
 /* Begin PBXFileReference section */
 		D2A57DC1D883FD21FB995169 /* ClackBoard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClackBoard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F8C5257FE170974906C91C4 /* Board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Board.swift; sourceTree = "<group>"; };
+		853F3C0B382EC2D26A6E95E5 /* Countdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Countdown.swift; sourceTree = "<group>"; };
 		A14A501099EA42B3ED9608A9 /* Chars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chars.swift; sourceTree = "<group>"; };
 		58C11C186DE1547AFE07074F /* ClackBoardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClackBoardApp.swift; sourceTree = "<group>"; };
 		91F342C9F5E1F58D23E26DA1 /* FlapSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlapSound.swift; sourceTree = "<group>"; };
@@ -59,6 +61,7 @@
 			children = (
 				0F8C5257FE170974906C91C4 /* Board.swift */,
 				A14A501099EA42B3ED9608A9 /* Chars.swift */,
+				853F3C0B382EC2D26A6E95E5 /* Countdown.swift */,
 				58C11C186DE1547AFE07074F /* ClackBoardApp.swift */,
 				91F342C9F5E1F58D23E26DA1 /* FlapSound.swift */,
 				62C163875AA35D52372A8545 /* HomeAssistant.swift */,
@@ -151,6 +154,7 @@
 			files = (
 				D61EE6F4AFEEC6DA520EEE37 /* Board.swift in Sources */,
 				50F61B380B45220742BF18DB /* Chars.swift in Sources */,
+				358225252B3A6DC50EE07C2C /* Countdown.swift in Sources */,
 				F8F9FC1F20F8534C650B92AE /* ClackBoardApp.swift in Sources */,
 				A648641B912C46D8D904B1B7 /* FlapSound.swift in Sources */,
 				E046FF90F018548F67E9E8AC /* HomeAssistant.swift in Sources */,
