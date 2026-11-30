@@ -48,7 +48,11 @@ final class BoardScene: SKScene {
   private var now = 0.0 // ms, like performance.now()
   private var demoIdx = 0
   private var settledAt = 0.0
-  private var pending: String?
+  private var pending: (text: String, raw: Bool)?
+  // The latest message stays underneath a running timer and comes back when it ends.
+  private var message = blankGrid()
+  private var timerText: String?
+  private let countdown = Countdown()
 
   override func didMove(to view: SKView) {
     guard board == nil else { return }
@@ -65,6 +69,7 @@ final class BoardScene: SKScene {
     if !settings.haUrl.isEmpty && !settings.token.isEmpty {
       ha = HomeAssistant(url: settings.haUrl, token: settings.token, entityId: settings.entity,
                          onMessage: { [weak self] in self?.show($0) },
+                         onCommand: { [weak self] in self?.countdown.command($0) },
                          onStatus: { [weak self] s in
                            // Stay quiet when healthy; only show problems, in a corner.
                            self?.status.text = s == .authFailed ? "HOME ASSISTANT: TOKEN REJECTED" : ""
@@ -77,15 +82,27 @@ final class BoardScene: SKScene {
 
   private func show(_ text: String, raw: Bool = false) {
     // Before the first frame there is no clock yet; hold the message until there is.
-    guard now > 0 else { pending = text; return }
-    board.set(raw ? layout(text) : parse(text), now: now + 300)
+    guard now > 0 else { pending = (text, raw); return }
+    message = raw ? layout(text) : parse(text)
+    if timerText == nil { board.set(message, now: now + 300) }
+  }
+
+  /// Select on the remote while TIME'S UP is showing silences the bell and brings the message back.
+  func dismissTimer() {
+    if countdown.dismiss() { sound?.stopRing() }
   }
 
   override func update(_ currentTime: TimeInterval) {
     now = currentTime * 1000
-    if let p = pending { pending = nil; show(p) }
+    if let p = pending { pending = nil; show(p.text, raw: p.raw) }
     let landed = board.update(now)
     sound?.play(landed)
+    let tt = countdown.text()
+    if tt != timerText {
+      if tt == TIMES_UP { sound?.ring() } else { sound?.stopRing() }
+      if let tt { board.set(layout(tt), now: now, direct: timerText != nil) } else { board.set(message, now: now) }
+      timerText = tt
+    }
     board.draw()
     if settings.demo && !board.busy() {
       settledAt = settledAt == 0 ? now : settledAt
@@ -110,6 +127,10 @@ struct ClackBoardApp: App {
     WindowGroup {
       SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
         .ignoresSafeArea()
+        // Focusable so the Siri Remote's Select press arrives as a tap.
+        .focusable()
+        .focusEffectDisabled()
+        .onTapGesture { scene.dismissTimer() }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true } // a message board should never dim
     }
   }

@@ -214,6 +214,7 @@ Notes:
 
 - **App expiry:** with a free Apple ID, apps you install this way stop launching after 7 days, and you need to run them from Xcode again. With a paid Apple Developer Program membership, they last a year.
 - The app asks for local network access the first time it connects to Home Assistant. Allow it.
+- [Timers](#timers) work the same as in the web app. To silence the bell, press the centre of the Siri Remote's clickpad (the remote's OK).
 - The built app contains your token. Do not share it.
 
 To build from the command line, or to try it in the Apple TV simulator:

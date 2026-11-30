@@ -9,6 +9,7 @@ final class HomeAssistant {
   private let token: String
   private let entityId: String
   private let onMessage: (String) -> Void
+  private let onCommand: ([String: Any]) -> Void
   private let onStatus: (HAStatus) -> Void
   private let session = URLSession(configuration: .default)
   private var ws: URLSessionWebSocketTask?
@@ -17,10 +18,12 @@ final class HomeAssistant {
   private var ping: Timer?
   private var statesId = 0
   private var triggerId = 0
+  private var commandsId = 0
 
   /// Callbacks run on the main queue.
   init?(url: String, token: String, entityId: String,
-        onMessage: @escaping (String) -> Void, onStatus: @escaping (HAStatus) -> Void = { _ in }) {
+        onMessage: @escaping (String) -> Void, onCommand: @escaping ([String: Any]) -> Void,
+        onStatus: @escaping (HAStatus) -> Void = { _ in }) {
     var s = url.trimmingCharacters(in: .whitespaces)
     if s.hasPrefix("http") { s = "ws" + s.dropFirst(4) }
     while s.hasSuffix("/") { s.removeLast() }
@@ -29,6 +32,7 @@ final class HomeAssistant {
     self.token = token
     self.entityId = entityId
     self.onMessage = onMessage
+    self.onCommand = onCommand
     self.onStatus = onStatus
     connect()
   }
@@ -102,6 +106,9 @@ final class HomeAssistant {
       statesId = send(["type": "get_states"])
       triggerId = send(["type": "subscribe_trigger",
                         "trigger": ["platform": "state", "entity_id": entityId]])
+      // Commands (timers) arrive as clackboard_timer events fired from HA scripts or automations.
+      // HA lets only admin users subscribe to custom events; without admin, timers just never arrive.
+      commandsId = send(["type": "subscribe_events", "event_type": "clackboard_timer"])
       ping?.invalidate()
       ping = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
         self?.send(["type": "ping"])
@@ -113,12 +120,14 @@ final class HomeAssistant {
         deliver(st["state"] as? String)
       }
     case "event":
+      let ev = msg["event"] as? [String: Any]
       if msg["id"] as? Int == triggerId {
-        let ev = msg["event"] as? [String: Any]
         let vars = ev?["variables"] as? [String: Any]
         let trig = vars?["trigger"] as? [String: Any]
         let to = trig?["to_state"] as? [String: Any]
         deliver(to?["state"] as? String)
+      } else if msg["id"] as? Int == commandsId, let data = ev?["data"] as? [String: Any] {
+        onCommand(data)
       }
     default:
       break
