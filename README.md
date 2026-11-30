@@ -100,7 +100,7 @@ Home Assistant text helpers hold at most 255 characters, so a full character gri
 
 ## Timers
 
-ClackBoard runs its own timers. Home Assistant only has to tell it to start one, which it does by firing a `clackboard_timer` event. While a timer runs, the board shows a live countdown, flipping one flap per second like a clock. When it is paused, the board says so. When it runs out, the board shows TIME'S UP for 30 seconds, then the last message returns. Messages that arrive during a timer wait until it ends.
+ClackBoard runs its own timers. Home Assistant only has to tell it to start one, which it does by firing a `clackboard_timer` event. While a timer runs, the board shows a live countdown, flipping one flap per second like a clock. When it is paused, the board says so. When it runs out, an old-school kitchen-timer bell rings for a few seconds and the board shows TIME'S UP for 30 seconds, then the last message returns. Press **OK** (or tap the screen) to silence the bell and bring the message back straight away. Messages that arrive during a timer wait until it ends.
 
 | Event data | Does |
 |---|---|

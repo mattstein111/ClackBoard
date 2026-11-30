@@ -3,6 +3,7 @@
 // The board counts locally, so nothing in HA needs to tick.
 
 const DONE_MS = 30000; // how long "TIME'S UP" stays before the message returns
+export const TIMES_UP = "TIME'S UP";
 
 /** Seconds from a number, "h:mm:ss" / "m:ss" string, or HA duration object; NaN if unusable. */
 export function parseDuration(d: unknown): number {
@@ -52,6 +53,13 @@ export class Countdown {
     }
   }
 
+  /** Ends TIME'S UP early. Returns false when it is not showing, so the key can do its usual job. */
+  dismiss(now = Date.now()): boolean {
+    if (this.running || this.paused !== null || now >= this.doneUntil) return false;
+    this.doneUntil = 0;
+    return true;
+  }
+
   /** What the board should show for the timer right now, or null to show the message. */
   text(now = Date.now()): string | null {
     if (this.paused !== null) return `TIMER PAUSED\n${format(this.paused)}`;
@@ -60,7 +68,7 @@ export class Countdown {
       this.doneUntil = this.endsAt + DONE_MS;
     }
     if (this.running) return `TIMER\n${format(Math.ceil((this.endsAt - now) / 1000))}`;
-    if (now < this.doneUntil) return "TIME'S UP";
+    if (now < this.doneUntil) return TIMES_UP;
     return null;
   }
 }

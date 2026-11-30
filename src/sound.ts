@@ -25,10 +25,48 @@ function clack(ctx: AudioContext): AudioBuffer {
   return buf;
 }
 
+// An old mechanical kitchen timer: a hammer striking a small bell about 24 times a second,
+// in three bursts. Bell partials are inharmonic, which is what makes it sound like metal.
+function bell(ctx: AudioContext): AudioBuffer {
+  const rate = ctx.sampleRate;
+  const BURST = 1.4, GAP = 0.5, BURSTS = 3, STRIKES_PER_SEC = 24;
+  const n = Math.floor(rate * (BURSTS * (BURST + GAP)));
+  const buf = ctx.createBuffer(1, n, rate);
+  const d = buf.getChannelData(0);
+  const f0 = 2300;
+  const partials = [
+    { f: f0, hit: 0.9, decay: 7 },
+    { f: f0 * 2.76, hit: 0.45, decay: 13 },
+    { f: f0 * 5.4, hit: 0.22, decay: 22 },
+    { f: f0 * 8.93, hit: 0.1, decay: 32 },
+  ].map((p) => ({ ...p, a: 0, k: Math.exp(-p.decay / rate), w: (2 * Math.PI * p.f) / rate }));
+  const strike = Math.floor(rate / STRIKES_PER_SEC);
+  const click = Math.floor(rate * 0.002);
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const inBurst = t % (BURST + GAP) < BURST;
+    const struck = inBurst && i % strike === 0;
+    let v = 0;
+    for (const p of partials) {
+      if (struck) p.a += p.hit * (0.85 + Math.random() * 0.3);
+      p.a *= p.k;
+      v += p.a * Math.sin(p.w * i);
+    }
+    if (inBurst && i % strike < click) v += (Math.random() * 2 - 1) * 0.3;
+    d[i] = v;
+    peak = Math.max(peak, Math.abs(v));
+  }
+  for (let i = 0; i < n; i++) d[i] = (d[i] / peak) * 0.9;
+  return buf;
+}
+
 export class FlapSound {
   private ctx: AudioContext | null = null;
   private buffers: AudioBuffer[] = [];
   private master: GainNode | null = null;
+  private bellBuf: AudioBuffer | null = null;
+  private ringing: AudioBufferSourceNode | null = null;
 
   constructor(volume = 0.6) {
     const Ctor: AudioCtor | undefined =
@@ -44,6 +82,31 @@ export class FlapSound {
   /** Browsers may start audio suspended until a key press; TV app shells normally allow it. */
   resume(): void {
     if (this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
+  }
+
+  /** Rings the timer bell for a few seconds; it stops on its own. */
+  ring(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || ctx.state !== "running") return;
+    this.stopRing();
+    this.bellBuf = this.bellBuf ?? bell(ctx);
+    const src = ctx.createBufferSource();
+    src.buffer = this.bellBuf;
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    src.connect(g);
+    g.connect(this.master);
+    src.onended = () => {
+      if (this.ringing === src) this.ringing = null;
+    };
+    src.start(ctx.currentTime);
+    this.ringing = src;
+  }
+
+  stopRing(): void {
+    if (!this.ringing || !this.ctx) return;
+    this.ringing.stop(this.ctx.currentTime);
+    this.ringing = null;
   }
 
   play(landed: number[]): void {
