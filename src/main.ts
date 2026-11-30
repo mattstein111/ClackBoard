@@ -89,6 +89,11 @@ function start(): void {
       tizen.application.getCurrentApplication().exit();
     }
   });
+  // Phones and tablets have no OK key, so a tap on the board opens the settings too.
+  document.addEventListener("click", () => {
+    sound?.resume();
+    if (!setup.isOpen) setup.show(current, "", complete(current));
+  });
   sound?.resume();
 
   const frame = (t: number) => {

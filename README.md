@@ -44,7 +44,7 @@ npm run build:android  # ClackBoard.apk
 
 A token is long to type with a remote. Typing with your phone is easier: the Google TV app's keyboard works on Google TV and Android TV, and the SmartThings app's remote has a keyboard for Samsung TVs. Both let you paste.
 
-Press **OK** on the remote while the board is showing to change the settings later.
+Press **OK** on the remote (or tap the board on a phone or tablet) to change the settings later. On a touchscreen, tap outside the settings panel to close it.
 
 To skip the setup screen on your own builds, copy `.env.example` to `.env` and fill it in before building. `.env` is baked into `dist/app.js`, so never share a build made with it.
 

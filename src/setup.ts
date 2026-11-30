@@ -47,6 +47,12 @@ export class Setup {
 
   constructor(private onSave: (s: Settings) => void) {
     this.button.addEventListener("click", () => this.submit());
+    // A tap outside the panel closes it; stopPropagation keeps the board's tap handler from reopening it.
+    this.el.addEventListener("click", (e) => {
+      if (e.target !== this.el || !this.canCancel) return;
+      e.stopPropagation();
+      this.hide();
+    });
   }
 
   show(s: Partial<Settings>, error = "", canCancel = false): void {
