@@ -1,5 +1,5 @@
 // Fake Home Assistant for local development: serves dist/ and speaks enough of the
-// WebSocket API (auth, get_states, subscribe_trigger) to drive the board.
+// WebSocket API (auth, get_states, subscribe_entities, subscribe_events) to drive the board.
 //   node tools/mock-ha.mjs [port]      then type a message + Enter to push it.
 //   Timer commands fire clackboard_timer events: /timer <seconds>, /pause, /resume, /cancel.
 // Open http://localhost:8123/?ha=http://localhost:8123&token=dev
@@ -29,9 +29,10 @@ new WebSocketServer({ server, path: "/api/websocket" }).on("connection", (ws) =>
     if (m.type === "get_states") {
       return send({ id: m.id, type: "result", success: true, result: [{ entity_id: ENTITY, state }] });
     }
-    if (m.type === "subscribe_trigger") {
+    if (m.type === "subscribe_entities") {
       subs.add({ ws, id: m.id });
-      return send({ id: m.id, type: "result", success: true, result: null });
+      send({ id: m.id, type: "result", success: true, result: null });
+      return send({ id: m.id, type: "event", event: { a: { [ENTITY]: { s: state, a: {} } } } });
     }
     if (m.type === "subscribe_events" && m.event_type === "clackboard_timer") {
       eventSubs.add({ ws, id: m.id });
@@ -45,7 +46,7 @@ new WebSocketServer({ server, path: "/api/websocket" }).on("connection", (ws) =>
 function push(text) {
   state = text;
   for (const { ws, id } of subs) {
-    ws.send(JSON.stringify({ id, type: "event", event: { variables: { trigger: { to_state: { entity_id: ENTITY, state } } } } }));
+    ws.send(JSON.stringify({ id, type: "event", event: { c: { [ENTITY]: { "+": { s: state } } } } }));
   }
 }
 

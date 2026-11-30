@@ -54,8 +54,7 @@ export class HomeAssistant {
     return id;
   }
 
-  private statesId = 0;
-  private triggerId = 0;
+  private entitiesId = 0;
   private commandsId = 0;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,26 +70,18 @@ export class HomeAssistant {
       case "auth_ok":
         this.retryMs = 1000;
         this.onStatus("connected");
-        this.statesId = this.send({ type: "get_states" });
-        this.triggerId = this.send({
-          type: "subscribe_trigger",
-          trigger: { platform: "state", entity_id: this.entityId },
-        });
+        // subscribe_entities sends the current state first, then changes, and works for non-admin
+        // users (subscribe_trigger is admin-only).
+        this.entitiesId = this.send({ type: "subscribe_entities", entity_ids: [this.entityId] });
         // Commands (timers) arrive as clackboard_timer events fired from HA scripts or automations.
         // HA lets only admin users subscribe to custom events; without admin, timers just never arrive.
         this.commandsId = this.send({ type: "subscribe_events", event_type: "clackboard_timer" });
         this.ping = window.setInterval(() => this.send({ type: "ping" }), 30000);
         break;
-      case "result":
-        if (msg.id === this.statesId && msg.success) {
-          const st = (msg.result as { entity_id: string; state: string }[])
-            .find((s) => s.entity_id === this.entityId);
-          if (st) this.deliver(st.state);
-        }
-        break;
       case "event":
-        if (msg.id === this.triggerId) {
-          this.deliver(msg.event?.variables?.trigger?.to_state?.state);
+        if (msg.id === this.entitiesId) {
+          // "a" carries the full state on subscribe; "c" carries diffs, with "s" only when the state changed.
+          this.deliver(msg.event?.a?.[this.entityId]?.s ?? msg.event?.c?.[this.entityId]?.["+"]?.s);
         } else if (msg.id === this.commandsId && msg.event?.data) {
           this.onCommand(msg.event.data);
         }

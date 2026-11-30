@@ -16,8 +16,7 @@ final class HomeAssistant {
   private var nextId = 1
   private var retry = 1.0
   private var ping: Timer?
-  private var statesId = 0
-  private var triggerId = 0
+  private var entitiesId = 0
   private var commandsId = 0
 
   /// Callbacks run on the main queue.
@@ -103,9 +102,9 @@ final class HomeAssistant {
     case "auth_ok":
       retry = 1
       onStatus(.connected)
-      statesId = send(["type": "get_states"])
-      triggerId = send(["type": "subscribe_trigger",
-                        "trigger": ["platform": "state", "entity_id": entityId]])
+      // subscribe_entities sends the current state first, then changes, and works for non-admin
+      // users (subscribe_trigger is admin-only).
+      entitiesId = send(["type": "subscribe_entities", "entity_ids": [entityId]])
       // Commands (timers) arrive as clackboard_timer events fired from HA scripts or automations.
       // HA lets only admin users subscribe to custom events; without admin, timers just never arrive.
       commandsId = send(["type": "subscribe_events", "event_type": "clackboard_timer"])
@@ -113,19 +112,13 @@ final class HomeAssistant {
       ping = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
         self?.send(["type": "ping"])
       }
-    case "result":
-      if msg["id"] as? Int == statesId, msg["success"] as? Bool == true,
-         let states = msg["result"] as? [[String: Any]],
-         let st = states.first(where: { $0["entity_id"] as? String == entityId }) {
-        deliver(st["state"] as? String)
-      }
     case "event":
       let ev = msg["event"] as? [String: Any]
-      if msg["id"] as? Int == triggerId {
-        let vars = ev?["variables"] as? [String: Any]
-        let trig = vars?["trigger"] as? [String: Any]
-        let to = trig?["to_state"] as? [String: Any]
-        deliver(to?["state"] as? String)
+      if msg["id"] as? Int == entitiesId {
+        // "a" carries the full state on subscribe; "c" carries diffs, with "s" only when the state changed.
+        let added = (ev?["a"] as? [String: Any])?[entityId] as? [String: Any]
+        let changed = ((ev?["c"] as? [String: Any])?[entityId] as? [String: Any])?["+"] as? [String: Any]
+        deliver((added ?? changed)?["s"] as? String)
       } else if msg["id"] as? Int == commandsId, let data = ev?["data"] as? [String: Any] {
         onCommand(data)
       }
