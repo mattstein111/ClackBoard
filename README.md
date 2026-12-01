@@ -118,6 +118,8 @@ Speed is slow, normal or fast. A message can override both by being JSON:
 
 Timer countdowns always flip digit by digit, whatever the transition.
 
+The Apple TV app has no setup screen yet, so it reads its default from the `Transition` and `Speed` keys in `Config.plist`. In the simulator, the `-transition` and `-speed` launch arguments override them.
+
 ## Home Assistant integration
 
 The `input_text` helper is the simple way to drive the board. The ClackBoard integration is the better one once several automations want the screen: it keeps a message queue with priorities, rotates ambient content, and has no 255-character limit, so a full board of colour tiles fits.
@@ -360,7 +362,7 @@ xcodebuild -project ClackBoard.xcodeproj -scheme ClackBoard -sdk appletvsimulato
   -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 ```
 
-In the simulator, launch arguments override `Config.plist`, like the web app's URL parameters: `-ha <url> -token <token> -entity <id> -message <text> -demo 1 -mute 1`. For example, against the mock Home Assistant:
+In the simulator, launch arguments override `Config.plist`, like the web app's URL parameters: `-ha <url> -token <token> -entity <id> -message <text> -demo 1 -mute 1 -transition <style> -speed <speed>`. For example, against the mock Home Assistant:
 
 ```sh
 node ../tools/mock-ha.mjs   # in a second terminal, from tvos/

@@ -114,24 +114,34 @@ func layout(_ text: String) -> Grid {
   return grid
 }
 
+struct Message {
+  let grid: Grid
+  var transition: Any? = nil // per-message overrides, checked by the caller
+  var speed: Any? = nil
+}
+
 /// Accept plain text, {"text": ...}, {"characters": grid} or a bare 6 x 22 grid.
-func parse(_ input: String) -> Grid {
+func parse(_ input: String) -> Message {
   guard let raw = input.data(using: .utf8),
         var data = try? JSONSerialization.jsonObject(with: raw, options: .fragmentsAllowed) else {
-    return layout(input)
+    return Message(grid: layout(input))
   }
+  var transition: Any?
+  var speed: Any?
   if let obj = data as? [String: Any] {
+    transition = obj["transition"]
+    speed = obj["speed"]
     guard let chars = obj["characters"] else {
       let text = obj["text"]
-      return layout(text == nil || text is NSNull ? "" : jsString(text!))
+      return Message(grid: layout(text == nil || text is NSNull ? "" : jsString(text!)), transition: transition, speed: speed)
     }
     data = chars
   }
   if let rows = data as? [Any], rows.count == ROWS,
      rows.allSatisfy({ ($0 as? [Any])?.count == COLS }) {
-    return rows.map { ($0 as! [Any]).map(jsNumberCode) }
+    return Message(grid: rows.map { ($0 as! [Any]).map(jsNumberCode) }, transition: transition, speed: speed)
   }
-  return layout(jsString(data))
+  return Message(grid: layout(jsString(data)), transition: transition, speed: speed)
 }
 
 /// JavaScript's Number(x) for values that came out of JSON.
