@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Copy to Config.plist (gitignored) and fill in. Same keys as ../.env.example. -->
+<!-- Copy to Config.plist (gitignored) and fill in. The CLACKBOARD_ keys match ../.env.example.
+     Transition: classic, wave, curtain, drift or random. Speed: slow, normal or fast. -->
 <plist version="1.0">
 <dict>
 	<key>CLACKBOARD_HA_URL</key>
@@ -9,5 +10,9 @@
 	<string></string>
 	<key>CLACKBOARD_ENTITY</key>
 	<string>input_text.clackboard_message</string>
+	<key>Transition</key>
+	<string>classic</string>
+	<key>Speed</key>
+	<string>normal</string>
 </dict>
 </plist>
