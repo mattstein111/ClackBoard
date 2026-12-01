@@ -34,5 +34,7 @@ class BoardSensor(BoardEntity, SensorEntity):
             "message": cur.message if cur else "",
             "priority": cur.priority if cur else None,
             "timer": self.board.timer,
+            "rows": self.board.rows,
+            "cols": self.board.cols,
             "queue": [{"id": i.id, "name": i.name or i.id, "priority": i.priority} for i in self.board.queue.items],
         }

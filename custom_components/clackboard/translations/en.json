@@ -85,6 +85,14 @@
           "name": "Entrance",
           "description": "How this message arrives if it is the first one after the TV switches to the board: flip in from blank (default), instant (already in place) or scramble."
         },
+        "rows": {
+          "name": "Rows",
+          "description": "The board's number of rows (1 to 24) while this message shows. It stays after that until another message changes it; leave empty to keep the current size."
+        },
+        "cols": {
+          "name": "Columns",
+          "description": "The board's number of columns (1 to 64) while this message shows. It stays after that until another message changes it; leave empty to keep the current size."
+        },
         "weight": {
           "name": "Rotation weight",
           "description": "For ambient messages: how long it stays in rotation compared with others; 2 shows twice as long."

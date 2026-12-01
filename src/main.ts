@@ -1,5 +1,5 @@
 import { Board } from "./board";
-import { layout, parse } from "./chars";
+import { layout, parse, setSize } from "./chars";
 import { Countdown, TIMES_UP } from "./countdown";
 import { HomeAssistant } from "./ha";
 import { loadSettings, Settings, Setup } from "./setup";
@@ -31,7 +31,9 @@ function start(): void {
   const h = window.innerHeight || 1080;
   cv.width = w;
   cv.height = h;
-  const board = new Board(cv.getContext("2d", { alpha: false })!, w, h);
+  const ctx = cv.getContext("2d", { alpha: false })!;
+  setSize(param("rows"), param("cols")); // for testing; Home Assistant or a message can change it
+  let board = new Board(ctx, w, h);
   const sound = param("mute") ? null : new FlapSound();
   const status = document.getElementById("status")!;
 
@@ -42,18 +44,28 @@ function start(): void {
   const countdown = new Countdown();
   // The first message with anything on it, after the app starts, makes the board's entrance.
   let entered = false;
+  // A new size rebuilds the board blank, and the next message makes its entrance again.
+  // A size that is already showing changes nothing.
+  const resize = (rows: unknown, cols: unknown): boolean => {
+    if (!setSize(rows, cols)) return false;
+    board = new Board(ctx, w, h);
+    entered = false;
+    return true;
+  };
   // A message's own transition or speed wins, then a URL parameter, then the setup screen's choice.
   const flip = (text: string, at: number) => {
     const m = parse(text);
-    if (!entered && m.grid.some((row) => row.some((code) => code !== 0))) {
+    if (m.rows !== undefined || m.cols !== undefined) resize(m.rows, m.cols);
+    const grid = m.grid ?? layout(m.text ?? "");
+    if (!entered && grid.some((row) => row.some((code) => code !== 0))) {
       entered = true;
       const how = [m.entrance, param("entrance")].find(isEntrance) ?? "flip";
-      if (how === "instant") return board.place(m.grid);
+      if (how === "instant") return board.place(grid);
       if (how === "scramble") board.scramble();
     }
     const tr = [m.transition, param("transition")].find(isStyle) ?? setup.look.transition;
     const sp = [m.speed, param("speed")].find(isSpeed) ?? setup.look.speed;
-    board.set(m.grid, at, false, plan(tr, sp));
+    board.set(grid, at, false, plan(tr, sp));
   };
   const show = (text: string) => {
     message = text;
@@ -78,6 +90,9 @@ function start(): void {
       if (st === "connected") status.textContent = "";
       else if (st === "disconnected") status.textContent = "NOT CONNECTED TO HOME ASSISTANT \u00b7 PRESS OK FOR SETTINGS";
       else if (st === "auth_failed") setup.show(current, "Home Assistant rejected the token.", false);
+    }, (rows, cols) => {
+      // The integration's board size. Re-lay the current message if the size really changed.
+      if (resize(rows, cols) && timerText === null) flip(message, now + 300);
     });
   };
   const setup = new Setup(connect);

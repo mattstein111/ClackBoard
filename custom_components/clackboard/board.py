@@ -14,7 +14,7 @@ from homeassistant.helpers.event import async_track_point_in_utc_time, async_tra
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, TIMES_UP_SECONDS
+from .const import DEFAULT_COLS, DEFAULT_ROWS, DOMAIN, MAX_COLS, MAX_ROWS, TIMES_UP_SECONDS
 from .queue import DEFAULT_DURATION, BoardQueue, Item
 
 
@@ -46,6 +46,7 @@ class Board:
         self.queue = BoardQueue()
         self.timer: dict[str, float | None] | None = None  # {"ends_at": epoch s, "paused": s left or None}
         self.current: Item | None = None
+        self.rows, self.cols = DEFAULT_ROWS, DEFAULT_COLS
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}")
         self._listeners: list[Callable[[], None]] = []
         self._unsub: CALLBACK_TYPE | None = None
@@ -62,6 +63,8 @@ class Board:
         if data := await self._store.async_load():
             self.queue = BoardQueue.from_dict(data.get("queue", {}))
             self.timer = data.get("timer")
+            self.rows = data.get("rows", DEFAULT_ROWS)
+            self.cols = data.get("cols", DEFAULT_COLS)
         if self.presence:
             self._presence_unsubs.append(async_track_state_change_event(
                 self.hass, self.presence, self._presence_event))
@@ -101,7 +104,13 @@ class Board:
     @callback
     def post(self, message: Any, priority: str, duration: float | None = None, item_id: str | None = None,
              transition: str | None = None, speed: str | None = None, weight: float = 1.0,
-             entrance: str | None = None, name: str | None = None) -> None:
+             entrance: str | None = None, name: str | None = None,
+             rows: int | None = None, cols: int | None = None) -> None:
+        # A character grid carries its own size, as it does on the TV, unless the post gives one. The size rides
+        # on the item and only becomes the board's when the item shows (see refresh).
+        grid = message.get("characters") if isinstance(message, dict) else message
+        if isinstance(grid, list) and grid and isinstance(grid[0], list) and grid[0]:
+            rows, cols = rows or min(len(grid), MAX_ROWS), cols or min(len(grid[0]), MAX_COLS)
         if item_id is None:
             self._seq += 1
             item_id = f"{priority}-{int(dt_util.utcnow().timestamp())}-{self._seq}"
@@ -113,6 +122,8 @@ class Board:
             posted=dt_util.utcnow().timestamp(),
             weight=weight,
             name=name,
+            rows=rows,
+            cols=cols,
         ))
         self.refresh()
 
@@ -150,6 +161,10 @@ class Board:
         if self.timer and self.timer["paused"] is None and now >= self.timer["ends_at"] + TIMES_UP_SECONDS:
             self.timer = None
         self.current = self.queue.current(now, alerts_only=not self.present)
+        # The item showing sets the size; one without a size keeps whatever is up, and so does an empty board.
+        if self.current:
+            self.rows = self.current.rows or self.rows
+            self.cols = self.current.cols or self.cols
         if self._unsub:
             self._unsub()
             self._unsub = None
@@ -159,7 +174,8 @@ class Board:
         if times:
             self._unsub = async_track_point_in_utc_time(
                 self.hass, self.refresh, datetime.fromtimestamp(min(times) + 0.05, timezone.utc))
-        self._store.async_delay_save(lambda: {"queue": self.queue.as_dict(), "timer": self.timer}, 1)
+        self._store.async_delay_save(
+            lambda: {"queue": self.queue.as_dict(), "timer": self.timer, "rows": self.rows, "cols": self.cols}, 1)
         for fn in list(self._listeners):
             fn()
 

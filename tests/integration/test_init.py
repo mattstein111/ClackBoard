@@ -119,3 +119,66 @@ async def test_queue_survives_reload(hass: HomeAssistant, freezer):
     await hass.async_block_till_done()
     assert hass.states.get(BOARD).state == "weather"
     assert hass.states.get(BOARD).attributes["message"] == "SUNNY"
+
+
+async def test_board_size_stays_until_changed(hass: HomeAssistant, freezer):
+    entry = await setup(hass)
+    attrs = lambda: hass.states.get(BOARD).attributes
+    assert (attrs()["rows"], attrs()["cols"]) == (6, 22)
+    await post(hass, message="BIG", rows=12, cols=40, priority="alert", id="msg")
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 40)
+    await post(hass, message="NO SIZE", priority="alert", id="msg")  # keeps the current size
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 40)
+    await post(hass, message="SAME", rows=12, cols=40, priority="alert", id="msg")  # same size, nothing changes
+    await post(hass, message="WIDER", cols=50, priority="alert", id="msg")  # one side only
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 50)
+    freezer.tick(timedelta(seconds=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 50)
+
+
+async def test_grid_carries_its_size(hass: HomeAssistant):
+    await setup(hass)
+    attrs = lambda: hass.states.get(BOARD).attributes
+    await post(hass, message=[[1] * 30 for _ in range(10)], priority="alert")
+    assert (attrs()["rows"], attrs()["cols"]) == (10, 30)
+    await post(hass, message={"characters": [[2] * 8 for _ in range(3)]}, priority="alert")
+    assert (attrs()["rows"], attrs()["cols"]) == (3, 8)
+
+
+async def test_size_waits_for_its_item(hass: HomeAssistant, freezer):
+    await setup(hass)
+    attrs = lambda: hass.states.get(BOARD).attributes
+    await post(hass, message="DOOR", priority="alert", id="door")
+    await post(hass, message=[[1] * 40 for _ in range(12)], priority="normal", id="trains")
+    assert hass.states.get(BOARD).state == "door"
+    assert (attrs()["rows"], attrs()["cols"]) == (6, 22)  # queued behind the alert, so no resize yet
+    await hass.services.async_call(DOMAIN, "clear", {"id": "door"}, blocking=True)
+    assert hass.states.get(BOARD).state == "trains"
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 40)
+
+
+async def test_ambient_rotation_carries_sizes(hass: HomeAssistant, freezer):
+    await setup(hass)
+    attrs = lambda: hass.states.get(BOARD).attributes
+    await post(hass, message="SMALL", priority="ambient", id="a", rows=6, cols=22)
+    await post(hass, message="BIG", priority="ambient", id="b", rows=12, cols=40)
+    seen = set()
+    for _ in range(4):
+        seen.add((hass.states.get(BOARD).state, attrs()["rows"], attrs()["cols"]))
+        freezer.tick(timedelta(seconds=61))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    assert seen == {("a", 6, 22), ("b", 12, 40)}
+
+
+async def test_board_size_limits(hass: HomeAssistant):
+    import pytest
+    import voluptuous as vol
+    await setup(hass)
+    for bad in ({"rows": 0}, {"rows": 25}, {"cols": 65}):
+        with pytest.raises(vol.Invalid):
+            await post(hass, message="X", **bad)

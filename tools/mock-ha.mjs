@@ -2,7 +2,8 @@
 // WebSocket API (auth, get_states, subscribe_entities, subscribe_events) to drive the board.
 //   node tools/mock-ha.mjs [port]      then type a message + Enter to push it.
 //   Timer commands fire clackboard_timer events: /timer <seconds>, /pause, /resume, /cancel.
-//   INTEGRATION=1 acts like the ClackBoard integration: sensor.clackboard_board with message and timer attributes.
+//   INTEGRATION=1 acts like the ClackBoard integration: sensor.clackboard_board with message and timer attributes,
+//   and /size <rows> <cols> changes the board size.
 // Open http://localhost:8123/?ha=http://localhost:8123&token=dev (add &entity=sensor.clackboard_board with INTEGRATION=1)
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -14,7 +15,8 @@ const INTEGRATION = !!process.env.INTEGRATION;
 const ENTITY = INTEGRATION ? "sensor.clackboard_board" : "input_text.clackboard_message";
 let state = process.env.MESSAGE ?? "HELLO FROM\nHOME ASSISTANT";
 let timer = null;
-const entityState = () => (INTEGRATION ? { s: "mock", a: { message: state, timer } } : { s: state, a: {} });
+let size = { rows: 6, cols: 22 };
+const entityState = () => (INTEGRATION ? { s: "mock", a: { message: state, timer, ...size } } : { s: state, a: {} });
 const subs = new Set();
 const eventSubs = new Set();
 
@@ -67,7 +69,11 @@ function setTimer(action, seconds) {
 }
 
 function command(line) {
-  const [cmd, arg] = line.split(/\s+/);
+  const [cmd, arg, arg2] = line.split(/\s+/);
+  if (cmd === "/size" && INTEGRATION) {
+    size = { rows: Number(arg), cols: Number(arg2) };
+    return sendDiff({ a: size });
+  }
   const action = { "/timer": "start", "/pause": "pause", "/resume": "resume", "/cancel": "cancel" }[cmd];
   if (!action) return push(line.replace(/\\n/g, "\n"));
   if (INTEGRATION) return setTimer(action, Number(arg ?? 60));

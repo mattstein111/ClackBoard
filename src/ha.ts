@@ -24,6 +24,7 @@ export class HomeAssistant {
     private onCommand: (data: Record<string, unknown>) => void,
     private onTimer: (t: Timer) => void,
     private onStatus: (s: Status) => void = () => {},
+    private onSize: (rows: unknown, cols: unknown) => void = () => {},
   ) {
     this.connect();
   }
@@ -106,6 +107,8 @@ export class HomeAssistant {
   // limit, and an empty message means a blank board); a text helper carries the message as its state.
   private entity(state: string | undefined, changed: Record<string, unknown>): void {
     if ("message" in this.attrs) {
+      // The board's size comes first, so the message is laid out at the new size.
+      if ("rows" in changed || "cols" in changed) this.onSize(this.attrs.rows, this.attrs.cols);
       if ("message" in changed) this.onMessage(String(changed.message ?? ""));
       if ("timer" in changed) this.onTimer((changed.timer as Timer) ?? null);
     } else {

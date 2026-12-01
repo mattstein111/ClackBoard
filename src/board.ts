@@ -38,8 +38,9 @@ export class Board {
   private oy: number;
 
   constructor(private ctx: CanvasRenderingContext2D, w: number, h: number) {
-    this.gx = Math.max(4, Math.floor(w / 240));
-    this.gy = Math.max(8, Math.floor(h / 70));
+    // Gaps as at 6 x 22, shrinking in step with the tiles on a bigger board.
+    this.gx = Math.max(2, Math.floor(Math.max(4, Math.floor(w / 240)) * Math.min(1, 22 / COLS)));
+    this.gy = Math.max(3, Math.floor(Math.max(8, Math.floor(h / 70)) * Math.min(1, 6 / ROWS)));
     let tw = (w * 0.94 - this.gx * (COLS - 1)) / COLS;
     const th = Math.min(tw * 1.75, (h * 0.86 - this.gy * (ROWS - 1)) / ROWS);
     tw = Math.min(tw, th / 1.75);
@@ -95,7 +96,7 @@ export class Board {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const t = this.tiles[r][c];
-        t.target = DRUM_POS[grid[r][c]] ?? 0;
+        t.target = DRUM_POS[grid[r]?.[c]] ?? 0;
         if (direct) {
           const heading = t.jump ?? (t.prog === null ? t.pos : -1);
           if (t.target === heading) continue;
@@ -122,7 +123,7 @@ export class Board {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const t = this.tiles[r][c];
-        t.pos = t.target = DRUM_POS[grid[r][c]] ?? 0;
+        t.pos = t.target = DRUM_POS[grid[r]?.[c]] ?? 0;
         t.prog = t.jump = null;
       }
     }
@@ -151,7 +152,7 @@ export class Board {
         while (t.prog !== null && t.prog >= 1) {
           t.pos = t.jump ?? (t.pos + 1) % DRUM.length;
           t.jump = null;
-          landed.push(c / (COLS - 1));
+          landed.push(COLS > 1 ? c / (COLS - 1) : 0.5);
           if (t.pos === t.target) {
             t.prog = null;
             break;
