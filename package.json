@@ -1,6 +1,6 @@
 {
   "name": "clackboard",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Split-flap message board for smart TVs",
   "scripts": {
     "build": "node build.mjs",
