@@ -37,6 +37,7 @@ class Source:
         self.board = board
         self.data: dict[str, Any] = dict(subentry.data)
         self.item_id = f"source_{subentry.subentry_id}"
+        self.name = subentry.title
         self._unsubs: list[CALLBACK_TYPE] = []
         self._text: str | None = None
         self._posted: str | None = None
@@ -84,7 +85,7 @@ class Source:
             # Unchanged text is not posted again, so a normal or alert source does not repeat itself.
             if self._text != self._posted:
                 self.board.post(self._text, self.data.get("priority", AMBIENT), item_id=self.item_id,
-                                weight=float(self.data.get("weight", 1)))
+                                weight=float(self.data.get("weight", 1)), name=self.name)
                 self._posted = self._text
         elif self._posted is not None:
             self.board.clear(self.item_id)
