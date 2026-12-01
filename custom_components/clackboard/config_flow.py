@@ -4,21 +4,42 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    OptionsFlow,
+    SubentryFlowResult,
+)
+from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
-from .const import DOMAIN
+from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN
 from .queue import PRIORITIES, AMBIENT
 
 
 class ClackBoardConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    """One entry per board. The name becomes the device name, so "Bedroom" gives sensor.bedroom_board."""
+
+    VERSION = 2
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(title="ClackBoard", data={})
-        return self.async_show_form(step_id="user")
+            name = user_input[CONF_NAME].strip()
+            if any(e.title.casefold() == name.casefold() for e in self._async_current_entries()):
+                return self.async_abort(reason="already_configured")
+            return self.async_create_entry(title=name, data={CONF_NAME: name})
+        default = "ClackBoard" if not self._async_current_entries() else ""
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({
+            vol.Required(CONF_NAME, default=default): sel.TextSelector(),
+        }))
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return BoardOptionsFlow()
 
     @classmethod
     @callback
@@ -92,3 +113,20 @@ class SourceFlow(ConfigSubentryFlow):
             return self.async_update_and_abort(self._get_entry(), subentry, title=self._title(user_input),
                                                data=user_input)
         return self.async_show_form(step_id="reconfigure", data_schema=self._schema(dict(subentry.data)))
+
+
+class BoardOptionsFlow(OptionsFlow):
+    """Presence: the board shows content only while one of these sensors sees someone, plus a hold time."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Optional(CONF_PRESENCE, description={"suggested_value": current.get(CONF_PRESENCE)}):
+                sel.EntitySelector(sel.EntitySelectorConfig(domain="binary_sensor", multiple=True)),
+            vol.Required(CONF_HOLD, default=current.get(CONF_HOLD, DEFAULT_HOLD)):
+                sel.NumberSelector(sel.NumberSelectorConfig(min=0, max=120, step=1,
+                                                            unit_of_measurement="min",
+                                                            mode=sel.NumberSelectorMode.BOX)),
+        }))

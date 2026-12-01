@@ -8,8 +8,9 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
+from homeassistant.const import STATE_ON
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_state_change_event
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -37,22 +38,58 @@ def compose(message: Any, transition: str | None, speed: str | None) -> str:
 
 
 class Board:
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, entry_id: str, presence: list[str] | None = None,
+                 hold_minutes: float = 0) -> None:
         self.hass = hass
         self.queue = BoardQueue()
         self.timer: dict[str, float | None] | None = None  # {"ends_at": epoch s, "paused": s left or None}
         self.current: Item | None = None
-        self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
+        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}")
         self._listeners: list[Callable[[], None]] = []
         self._unsub: CALLBACK_TYPE | None = None
         self._seq = 0
         self.sources: list[Any] = []  # content sources, started by __init__
+        # Presence: with no sensors configured the room always counts as occupied.
+        self.presence = presence or []
+        self.hold = hold_minutes * 60
+        self.present = True
+        self._presence_unsubs: list[CALLBACK_TYPE] = []
+        self._hold_unsub: CALLBACK_TYPE | None = None
 
     async def async_load(self) -> None:
         if data := await self._store.async_load():
             self.queue = BoardQueue.from_dict(data.get("queue", {}))
             self.timer = data.get("timer")
+        if self.presence:
+            self._presence_unsubs.append(async_track_state_change_event(
+                self.hass, self.presence, self._presence_event))
+            self._check_presence(refresh=False)
         self.refresh()
+
+    @callback
+    def _presence_event(self, _event: Any) -> None:
+        self._check_presence()
+
+    @callback
+    def _check_presence(self, _now: datetime | None = None, refresh: bool = True) -> None:
+        """Occupied while any sensor is on, and for the hold time after the last one clears. Sensors that are
+        unavailable or unknown are ignored; if none report, the room counts as occupied so the board still works."""
+        if self._hold_unsub:
+            self._hold_unsub()
+            self._hold_unsub = None
+        states = [s for e in self.presence if (s := self.hass.states.get(e)) and s.state in (STATE_ON, "off")]
+        present = True
+        if states and all(s.state == "off" for s in states):
+            until = max(s.last_changed.timestamp() for s in states) + self.hold
+            if dt_util.utcnow().timestamp() >= until:
+                present = False
+            else:
+                self._hold_unsub = async_track_point_in_utc_time(
+                    self.hass, self._check_presence, datetime.fromtimestamp(until + 0.05, timezone.utc))
+        if present != self.present:
+            self.present = present
+            if refresh:
+                self.refresh()
 
     @callback
     def listen(self, fn: Callable[[], None]) -> Callable[[], None]:
@@ -108,7 +145,7 @@ class Board:
         now = dt_util.utcnow().timestamp()
         if self.timer and self.timer["paused"] is None and now >= self.timer["ends_at"] + TIMES_UP_SECONDS:
             self.timer = None
-        self.current = self.queue.current(now)
+        self.current = self.queue.current(now, alerts_only=not self.present)
         if self._unsub:
             self._unsub()
             self._unsub = None
@@ -124,6 +161,11 @@ class Board:
 
     @callback
     def shutdown(self) -> None:
+        for unsub in self._presence_unsubs:
+            unsub()
+        if self._hold_unsub:
+            self._hold_unsub()
+            self._hold_unsub = None
         if self._unsub:
             self._unsub()
             self._unsub = None

@@ -1,4 +1,8 @@
 post:
+  target:
+    entity:
+      integration: clackboard
+      domain: sensor
   fields:
     message:
       required: true
@@ -35,17 +39,37 @@ post:
           max: 5
           step: 0.5
 clear:
+  target:
+    entity:
+      integration: clackboard
+      domain: sensor
   fields:
     id:
       example: weather
       selector:
         text: {}
 timer_start:
+  target:
+    entity:
+      integration: clackboard
+      domain: sensor
   fields:
     duration:
       required: true
       selector:
         duration: {}
 timer_pause:
+  target:
+    entity:
+      integration: clackboard
+      domain: sensor
 timer_resume:
+  target:
+    entity:
+      integration: clackboard
+      domain: sensor
 timer_cancel:
+  target:
+    entity:
+      integration: clackboard
+      domain: sensor

@@ -6,12 +6,11 @@ from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
 from .entity import BoardEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
-    add([CadenceNumber(hass.data[DOMAIN], "cadence")])
+    add([CadenceNumber(entry, "cadence")])
 
 
 class CadenceNumber(BoardEntity, NumberEntity):

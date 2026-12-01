@@ -127,8 +127,8 @@ The `input_text` helper is the simple way to drive the board. The ClackBoard int
 ### Install
 
 1. In HACS, open the menu, choose **Custom repositories**, and add `https://github.com/paulmona/ClackBoard` as an **Integration**. Install **ClackBoard** and restart Home Assistant.
-2. Go to **Settings > Devices & services > Add integration** and add **ClackBoard**. There is nothing to configure.
-3. In the TV app's setup screen, set the entity to the ClackBoard board sensor, `sensor.clackboard_board`. If you put the ClackBoard device in an area, Home Assistant adds the area to the name, for example `sensor.living_room_clackboard_board`; check **Settings > Devices & services > ClackBoard** for yours. On Apple TV, set `CLACKBOARD_ENTITY` in `Config.plist` instead. Messages and timers both work with a regular (non-admin) user.
+2. Go to **Settings > Devices & services > Add integration** and add **ClackBoard**. Give the board a name, usually its room. Add ClackBoard again for each TV in another room: every board has its own queue, content sources, timer and presence settings.
+3. In the TV app's setup screen, set the entity to that board's sensor, for example `sensor.bedroom_board`. Check **Settings > Devices & services > ClackBoard** for the exact name; putting the device in an area can add the area to it. On Apple TV, set `CLACKBOARD_ENTITY` in `Config.plist` instead. Messages and timers both work with a regular (non-admin) user.
 
 To install without HACS, copy `custom_components/clackboard` into your Home Assistant `config/custom_components/` folder.
 
@@ -161,9 +161,19 @@ data:
 
 `message` takes the same formats as the text helper (text, colour tags, JSON, or a 6 x 22 character grid as a list). `transition` and `speed` override the board's style for that message. `clackboard.clear` removes a message by `id`, or everything without one.
 
+Without a target, every action goes to every board. To reach one board, target its sensor, its device, or an area, floor or label it is in:
+
+```yaml
+action: clackboard.post
+target:
+  entity_id: sensor.kitchen_board
+data:
+  message: "DINNER IS READY"
+```
+
 ### Content sources
 
-Ready-made content, added without YAML: open **Settings > Devices & services > ClackBoard** and use the **Add** buttons (weather, now playing, calendar, sports, quote of the day, countdown). Each one keeps its own message in the queue up to date.
+Ready-made content, added without YAML: open **Settings > Devices & services > ClackBoard** and use the **Add** buttons on the board you want it on (weather, now playing, calendar, sports, quote of the day, countdown). Each one keeps its own message in the queue up to date.
 
 | Source | Shows | Needs |
 |---|---|---|
@@ -182,21 +192,32 @@ Every source also has:
 
 Text is fitted to 22 x 6: long words split, extra rows are dropped, and characters the board has no flap for (accents, emoji) are removed or simplified.
 
+### Presence
+
+A board can show content only while someone is in the room. Open the board under **Settings > Devices & services > ClackBoard**, choose **Configure**, and pick one or more motion, occupancy or presence sensors, plus a hold time (10 minutes by default).
+
+- The room counts as occupied while any sensor is on, and for the hold time after the last one clears.
+- While it is empty, the board is blank except for alerts, so a doorbell still shows. Normal messages wait until someone comes back; ambient content keeps updating in the background.
+- Sensors that are unavailable are ignored, and if none of them report, the board stays on.
+
+The board's **Occupied** sensor follows this, so an automation can switch a Frame TV between ClackBoard and Art Mode.
+
 ### Entities
 
-Names shown without an area; with one, they gain its prefix (`sensor.living_room_clackboard_board`).
+Per board, named after it (shown here for a board called Kitchen):
 
 | Entity | Does |
 |---|---|
-| `sensor.clackboard_board` | What the TV watches. Its state is the `id` showing (or `idle`); the message, timer and queue are attributes, kept out of history |
-| `switch.clackboard_rotation` | Turns ambient rotation on or off |
-| `number.clackboard_rotation_cadence` | Seconds each ambient message shows before the next |
+| `sensor.kitchen_board` | What the TV watches. Its state is the `id` showing (or `idle`); the message, timer and queue are attributes, kept out of history |
+| `binary_sensor.kitchen_occupied` | On while the board shows content; see Presence. Always on without presence sensors |
+| `switch.kitchen_rotation` | Turns ambient rotation on or off |
+| `number.kitchen_rotation_cadence` | Seconds each ambient message shows before the next |
 
 The queue survives Home Assistant restarts.
 
 ### Timers
 
-`clackboard.timer_start` (with a `duration`), `clackboard.timer_pause`, `clackboard.timer_resume` and `clackboard.timer_cancel` drive the board's timer. The integration keeps the timer in the sensor, so unlike `clackboard_timer` events, it needs no admin token, and a TV that turns on mid-timer picks it up.
+`clackboard.timer_start` (with a `duration`), `clackboard.timer_pause`, `clackboard.timer_resume` and `clackboard.timer_cancel` drive a board's timer; like `post`, they take an optional target. The integration keeps the timer in the sensor, so unlike `clackboard_timer` events, it needs no admin token, and a TV that turns on mid-timer picks it up.
 
 ## Timers
 
