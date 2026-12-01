@@ -1,19 +1,22 @@
 // Synthesised split-flap clacks: no sample files to ship or license.
 
 type AudioCtor = typeof AudioContext;
+export type Rand = () => number;
 
-function clack(ctx: AudioContext): AudioBuffer {
-  const rate = ctx.sampleRate;
-  const n = Math.floor(rate * (0.018 + Math.random() * 0.014));
-  const buf = ctx.createBuffer(1, n, rate);
-  const d = buf.getChannelData(0);
-  const decay = 180 + Math.random() * 80;
-  const freq = 140 + Math.random() * 80;
+const VARIANTS = 10;
+const VOICES_PER_SEC = 180; // about 3 per frame at 60 fps
+
+/** One clack as raw samples, peak-normalised to 1. Pure, so tools can render it offline. */
+export function clackSamples(rate: number, rand: Rand = Math.random): Float32Array {
+  const n = Math.floor(rate * (0.018 + rand() * 0.014));
+  const d = new Float32Array(n);
+  const decay = 180 + rand() * 80;
+  const freq = 140 + rand() * 80;
   let prev = 0;
   let peak = 0;
   for (let i = 0; i < n; i++) {
     const t = i / rate;
-    const noise = Math.random() * 2 - 1;
+    const noise = rand() * 2 - 1;
     // Crude high-pass: plastic flap snap is mostly upper-mid frequencies.
     const snap = (noise - prev * 0.85) * Math.exp(-t * decay);
     prev = noise;
@@ -22,7 +25,43 @@ function clack(ctx: AudioContext): AudioBuffer {
     peak = Math.max(peak, Math.abs(d[i]));
   }
   for (let i = 0; i < n; i++) d[i] /= peak;
-  return buf;
+  return d;
+}
+
+export interface Voice {
+  variant: number; // which pre-rendered tick
+  offset: number; // seconds from now
+  gain: number;
+  rate: number; // playback rate, small pitch variation
+  pan: number; // -0.7 left to 0.7 right
+}
+
+/**
+ * Which ticks to play for one animation frame. `landed` holds the column fraction (0 left,
+ * 1 right) of every flap that dropped since the last frame; `frameSec` is that frame's length.
+ * A real board is a wash of overlapping ticks, so a busy frame plays a sample of them spread
+ * at random across the frame, never all at its start, which would tick at the frame rate.
+ */
+export function schedule(landed: number[], frameSec: number, rand: Rand = Math.random): Voice[] {
+  if (!landed.length) return [];
+  // TV browsers often draw at 20-30 fps, not 60. Starting every clack in the first 16 ms of a
+  // 40 ms frame bunches them into a pulse at the frame rate, which is heard as a buzz. Spread
+  // them over the whole frame, and scale the voice count with its length so the density holds.
+  const span = Math.min(Math.max(frameSec, 0.008), 0.1);
+  const count = Math.min(landed.length, Math.max(1, Math.round(VOICES_PER_SEC * span)));
+  const level = Math.min(1, 0.35 + landed.length / 40);
+  const voices: Voice[] = [];
+  for (let i = 0; i < count; i++) {
+    const col = landed[Math.floor(rand() * landed.length)];
+    voices.push({
+      variant: Math.floor(rand() * VARIANTS),
+      offset: rand() * span,
+      gain: level,
+      rate: 1,
+      pan: col * 1.4 - 0.7,
+    });
+  }
+  return voices;
 }
 
 // An old mechanical kitchen timer: a hammer striking a small bell about 24 times a second,
@@ -76,7 +115,12 @@ export class FlapSound {
     this.master = this.ctx.createGain();
     this.master.gain.value = volume;
     this.master.connect(this.ctx.destination);
-    for (let i = 0; i < 10; i++) this.buffers.push(clack(this.ctx));
+    for (let i = 0; i < VARIANTS; i++) {
+      const data = clackSamples(this.ctx.sampleRate);
+      const buf = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
+      buf.getChannelData(0).set(data);
+      this.buffers.push(buf);
+    }
   }
 
   /** Browsers may start audio suspended until a key press; TV app shells normally allow it. */
@@ -109,27 +153,30 @@ export class FlapSound {
     this.ringing = null;
   }
 
+  private lastPlay = 0;
+
   play(landed: number[]): void {
     const ctx = this.ctx;
-    if (!ctx || !this.master || !landed.length || ctx.state !== "running") return;
-    // A real board is a wash of overlapping clicks; cap voices per frame, scale loudness with activity.
-    const gain = Math.min(1, 0.35 + landed.length / 40);
-    const picks = landed.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-    for (const col of picks) {
+    if (!ctx || !this.master || ctx.state !== "running") return;
+    const t = ctx.currentTime;
+    const frameSec = this.lastPlay ? t - this.lastPlay : 1 / 60;
+    this.lastPlay = t;
+    for (const v of schedule(landed, frameSec)) {
       const src = ctx.createBufferSource();
-      src.buffer = this.buffers[Math.floor(Math.random() * this.buffers.length)];
+      src.buffer = this.buffers[v.variant];
+      src.playbackRate.value = v.rate;
       const g = ctx.createGain();
-      g.gain.value = gain;
+      g.gain.value = v.gain;
       src.connect(g);
       let out: AudioNode = g;
       if (ctx.createStereoPanner) {
         const pan = ctx.createStereoPanner();
-        pan.pan.value = col * 1.4 - 0.7;
+        pan.pan.value = v.pan;
         g.connect(pan);
         out = pan;
       }
       out.connect(this.master);
-      src.start(ctx.currentTime + Math.random() * 0.016);
+      src.start(t + v.offset);
     }
   }
 }
