@@ -8,11 +8,33 @@ const SEAM = "#060606";
 
 const CLASSIC = plan("classic", "normal");
 
-// Emoji fonts, bundled with the app (see index.html), then whatever the system has.
+// Emoji fonts. Mono is bundled with the app (see index.html). Colour is the TV's own emoji font,
+// which Tizen, Google TV and Apple TV all ship; an emoji it can't draw falls back to mono.
 const EMOJI_FONT = {
   mono: '"ClackBoard Emoji", "Noto Emoji"',
-  colour: '"ClackBoard Colour Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji"',
+  colour: '"Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif',
 };
+
+// Whether the system's colour font draws this emoji, or only its missing-glyph box (or nothing).
+// It compares the emoji's pixels with those of a code point no font has. Once per emoji.
+const SYSTEM_DRAWS: Record<string, boolean> = {};
+const NO_GLYPH = "\udbff\udffd"; // U+10FFFD, private use
+function systemDraws(glyph: string): boolean {
+  if (!(glyph in SYSTEM_DRAWS)) {
+    const [, g] = canvas(32, 32);
+    g.font = `28px ${EMOJI_FONT.colour}`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    const pixels = (s: string) => {
+      g.clearRect(0, 0, 32, 32);
+      g.fillText(s, 16, 16);
+      return Array.prototype.join.call(g.getImageData(0, 0, 32, 32).data);
+    };
+    SYSTEM_DRAWS[glyph] = pixels(glyph) !== pixels(NO_GLYPH);
+  }
+  return SYSTEM_DRAWS[glyph];
+}
 
 // Positions: 0 .. DRUM.length - 1 are the drum's flaps, in order. Emoji sit past the end, off the
 // drum: a module flips a few flaps forward, then drops straight onto the emoji.
@@ -79,13 +101,14 @@ export class Board {
     const ch = CODE_TO_CHAR[code];
     const emoji = CODE_TO_EMOJI[code];
     if (emoji) {
-      const font = `${emoji.style === "mono" ? "bold " : ""}${Math.round(Math.min(tw * 0.9, th * 0.56))}px ${EMOJI_FONT[emoji.style]}`;
+      const style = emoji.style === "colour" && !systemDraws(emoji.glyph) ? "mono" : emoji.style;
+      const font = `${style === "mono" ? "bold " : ""}${Math.round(Math.min(tw * 0.9, th * 0.56))}px ${EMOJI_FONT[style]}`;
       g.font = font;
       g.fillStyle = GLYPH; // colours a single-colour font; a colour font ignores it
       g.textAlign = "center";
       g.textBaseline = "middle";
       // The emoji selector (U+FE0F) asks for colour, so the browser would skip the one-colour font for it.
-      const glyph = emoji.style === "mono" ? emoji.glyph.replace(/\ufe0f/g, "") : emoji.glyph;
+      const glyph = style === "mono" ? emoji.glyph.replace(/\ufe0f/g, "") : emoji.glyph;
       g.fillText(glyph, tw / 2, hh + th / 40);
       this.whenLoaded(code, font, glyph);
     } else if (ch && ch !== " ") {

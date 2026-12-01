@@ -61,7 +61,11 @@ DRUM.forEach((code, i) => (DRUM_POS[code] = i));
 // from outside names an emoji by the emoji itself, never by its code.
 export const EMOJI_STYLES = ["mono", "colour"] as const;
 export type EmojiStyle = (typeof EMOJI_STYLES)[number];
-export const isEmojiStyle = (s: unknown): s is EmojiStyle => EMOJI_STYLES.indexOf(s as EmojiStyle) !== -1;
+/** An emoji style from outside, or undefined. "color" is accepted for "colour". */
+export function toEmojiStyle(s: unknown): EmojiStyle | undefined {
+  const v = s === "color" ? "colour" : s;
+  return EMOJI_STYLES.indexOf(v as EmojiStyle) !== -1 ? (v as EmojiStyle) : undefined;
+}
 export const EMOJI_BASE = 1000;
 export const CODE_TO_EMOJI: Record<number, { glyph: string; style: EmojiStyle }> = {};
 const EMOJI_TO_CODE: Record<string, number> = {};
@@ -236,8 +240,8 @@ export function parse(input: string, style: EmojiStyle = "mono"): Message {
   if (data && typeof data === "object" && !Array.isArray(data)) {
     const obj = data as Record<string, unknown>;
     opts = { rows: obj.rows, cols: obj.cols, transition: obj.transition, speed: obj.speed, entrance: obj.entrance,
-             emoji: obj.emoji };
-    if (isEmojiStyle(obj.emoji)) style = obj.emoji;
+             emoji: toEmojiStyle(obj.emoji) };
+    style = toEmojiStyle(obj.emoji) ?? style;
     if (obj.characters === undefined) return { text: String(obj.text ?? ""), ...opts };
     data = obj.characters;
   }

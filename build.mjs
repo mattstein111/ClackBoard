@@ -18,7 +18,7 @@ const config = {
   haUrl: e.CLACKBOARD_HA_URL ?? "",
   haToken: e.CLACKBOARD_HA_TOKEN ?? "",
   entity: e.CLACKBOARD_ENTITY ?? "input_text.clackboard_message",
-  emoji: e.CLACKBOARD_EMOJI ?? "mono", // mono or colour
+  emoji: e.CLACKBOARD_EMOJI ?? "mono", // mono or colour (color works too)
 };
 
 mkdirSync("dist", { recursive: true });

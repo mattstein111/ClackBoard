@@ -125,10 +125,10 @@ The board is 6 rows by 22 columns, like a Vestaboard, until something changes it
 
 Put emoji straight into a message, `PACKAGE 📦 AT THE DOOR` or `HAPPY HALLOWEEN 🎃`, and each one takes a tile. A split-flap drum only has the flaps it was built with, so an emoji module flips through a run of letters like its neighbours and then drops onto the emoji, clack and all. Skin tones, flags, keycaps (1️⃣) and joined emoji (👨‍👩‍👧) each count as one.
 
-- **Styles:** `mono` draws the emoji in one colour, like the letters painted on a flap (the default). `colour` draws the usual full-colour emoji.
+- **Styles:** `mono` draws the emoji in one colour, like the letters painted on a flap (the default). `colour` (or `color`) draws the usual full-colour emoji.
 - **Choosing:** set the default for a TV with `CLACKBOARD_EMOJI` in `.env` when you build (or `?emoji=` in a browser). A message can pick its own: `"emoji": "colour"` in JSON, or the `emoji` field of `clackboard.post`.
 - **In a character grid**, a cell can be a string as well as a code: an emoji, or a character, e.g. `[["🎃", "A", 1]]`.
-- Both fonts are bundled, Google's Noto Emoji and Noto Color Emoji (SIL Open Font License), so every TV draws the same emoji whatever fonts it has. See `src/fonts/README.md`.
+- `mono` uses Google's Noto Emoji, bundled (SIL Open Font License), so every TV draws it the same. `colour` uses the TV's own emoji font, which Tizen, Google TV and Apple TV all ship, so it looks like that TV's emoji. An emoji newer than the TV's font is drawn in mono instead of as an empty box. See `src/fonts/README.md`.
 - Content sources (weather, calendar and so on) still drop emoji, as before.
 
 ## Transitions

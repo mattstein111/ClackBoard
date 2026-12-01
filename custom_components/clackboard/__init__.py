@@ -23,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .board import Board
-from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, EMOJI_STYLES, ENTRANCES, MAX_COLS, MAX_ROWS, SPEEDS, STYLES
+from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, EMOJI_ALIASES, EMOJI_STYLES, ENTRANCES, MAX_COLS, MAX_ROWS, SPEEDS, STYLES
 from .queue import NORMAL, PRIORITIES
 from .sources import SOURCES
 
@@ -51,7 +51,7 @@ POST_SCHEMA = vol.Schema({
     vol.Optional("transition"): vol.In(STYLES),
     vol.Optional("speed"): vol.In(SPEEDS),
     vol.Optional("entrance"): vol.In(ENTRANCES),
-    vol.Optional("emoji"): vol.In(EMOJI_STYLES),
+    vol.Optional("emoji"): vol.All(lambda v: EMOJI_ALIASES.get(v, v), vol.In(EMOJI_STYLES)),
     vol.Optional("rows"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_ROWS)),
     vol.Optional("cols"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_COLS)),
     vol.Optional("weight", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=10)),

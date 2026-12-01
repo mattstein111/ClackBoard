@@ -79,6 +79,9 @@ async def test_emoji(hass: HomeAssistant):
     await post(hass, message="GO 🇨🇦", emoji="colour")
     assert hass.states.get(BOARD).attributes["message"] == '{"text":"GO 🇨🇦","emoji":"colour"}'
     await hass.services.async_call(DOMAIN, "clear", {}, blocking=True)
+    await post(hass, message="GO 🇺🇸", emoji="color")  # US spelling, sent to the TV as colour
+    assert hass.states.get(BOARD).attributes["message"] == '{"text":"GO 🇺🇸","emoji":"colour"}'
+    await hass.services.async_call(DOMAIN, "clear", {}, blocking=True)
     await post(hass, message=[["🎃", "A"], [0, "👻"]], priority="alert")
     attrs = hass.states.get(BOARD).attributes
     assert json.loads(attrs["message"]) == {"characters": [["🎃", "A"], [0, "👻"]]}
