@@ -57,6 +57,8 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message 
 # open http://localhost:8123/?ha=http://localhost:8123&token=dev
 ```
 
+To hear a change to `src/sound.ts` without a TV, render it to a WAV file: `node tools/sound-render.mjs out.wav board 25` renders all modules changing at 25 fps; the scenes are `board`, `word` (one row) and `tick` (one module).
+
 URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`.
 
 ## Install on Google TV or Android TV
