@@ -46,6 +46,7 @@ class Board:
         self._listeners: list[Callable[[], None]] = []
         self._unsub: CALLBACK_TYPE | None = None
         self._seq = 0
+        self.sources: list[Any] = []  # content sources, started by __init__
 
     async def async_load(self) -> None:
         if data := await self._store.async_load():
@@ -60,7 +61,7 @@ class Board:
 
     @callback
     def post(self, message: Any, priority: str, duration: float | None = None, item_id: str | None = None,
-             transition: str | None = None, speed: str | None = None) -> None:
+             transition: str | None = None, speed: str | None = None, weight: float = 1.0) -> None:
         if item_id is None:
             self._seq += 1
             item_id = f"{priority}-{int(dt_util.utcnow().timestamp())}-{self._seq}"
@@ -70,6 +71,7 @@ class Board:
             priority=priority,
             duration=DEFAULT_DURATION[priority] if duration is None else duration,
             posted=dt_util.utcnow().timestamp(),
+            weight=weight,
         ))
         self.refresh()
 

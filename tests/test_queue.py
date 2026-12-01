@@ -10,8 +10,9 @@ sys.modules["cb_queue"] = q  # dataclasses look the module up by name
 _spec.loader.exec_module(q)
 
 
-def item(id, priority, duration=None, posted=0.0, message=None):
-    return q.Item(id=id, message=message or id.upper(), priority=priority, duration=duration, posted=posted)
+def item(id, priority, duration=None, posted=0.0, message=None, weight=1.0):
+    return q.Item(id=id, message=message or id.upper(), priority=priority, duration=duration, posted=posted,
+                  weight=weight)
 
 
 def test_empty():
@@ -103,3 +104,14 @@ def test_round_trip():
     b.current(1)
     c = q.BoardQueue.from_dict(b.as_dict())
     assert c.as_dict() == b.as_dict()
+
+
+def test_weight_lengthens_dwell():
+    b = q.BoardQueue(cadence=10)
+    b.post(item("weather", q.AMBIENT, weight=3))
+    b.post(item("quote", q.AMBIENT))
+    assert b.current(0).id == "weather"
+    assert b.next_change(0) == 30
+    assert b.current(29).id == "weather"
+    assert b.current(30).id == "quote"
+    assert b.current(40).id == "weather"
