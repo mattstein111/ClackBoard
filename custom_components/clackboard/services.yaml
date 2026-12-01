@@ -1,0 +1,44 @@
+post:
+  fields:
+    message:
+      required: true
+      example: "GOOD MORNING"
+      selector:
+        text:
+          multiline: true
+    priority:
+      default: normal
+      selector:
+        select:
+          options: [alert, normal, ambient]
+          translation_key: priority
+    duration:
+      selector:
+        duration: {}
+    id:
+      example: weather
+      selector:
+        text: {}
+    transition:
+      selector:
+        select:
+          options: [classic, wave, curtain, drift, random]
+    speed:
+      selector:
+        select:
+          options: [slow, normal, fast]
+clear:
+  fields:
+    id:
+      example: weather
+      selector:
+        text: {}
+timer_start:
+  fields:
+    duration:
+      required: true
+      selector:
+        duration: {}
+timer_pause:
+timer_resume:
+timer_cancel:

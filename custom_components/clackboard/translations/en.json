@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Adds a message queue for ClackBoard. Point the TV app at the ClackBoard board sensor."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "ClackBoard is already set up."
+    }
+  },
+  "entity": {
+    "sensor": { "board": { "name": "Board" } },
+    "switch": { "rotation": { "name": "Rotation" } },
+    "number": { "cadence": { "name": "Rotation cadence" } }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "alert": "Alert: show now",
+        "normal": "Normal: show once, in turn",
+        "ambient": "Ambient: rotate when idle"
+      }
+    }
+  },
+  "services": {
+    "post": {
+      "name": "Post",
+      "description": "Queue a message for the board.",
+      "fields": {
+        "message": { "name": "Message", "description": "Text with optional {red}-style colour tags, a JSON message, or a 6 x 22 character grid." },
+        "priority": { "name": "Priority", "description": "Alert shows at once. Normal shows once, in turn. Ambient rotates whenever nothing else is queued." },
+        "duration": { "name": "Duration", "description": "How long it stays. Defaults: alert 1 minute, normal 2 minutes, ambient until cleared or replaced." },
+        "id": { "name": "ID", "description": "Posting again with the same ID replaces the message in place, e.g. weather." },
+        "transition": { "name": "Transition", "description": "Overrides the board's transition for this message." },
+        "speed": { "name": "Speed", "description": "Overrides the board's speed for this message." }
+      }
+    },
+    "clear": {
+      "name": "Clear",
+      "description": "Remove a message by ID, or everything when no ID is given.",
+      "fields": { "id": { "name": "ID", "description": "The message to remove." } }
+    },
+    "timer_start": {
+      "name": "Start timer",
+      "description": "Start or restart the board's timer.",
+      "fields": { "duration": { "name": "Duration", "description": "How long to count down." } }
+    },
+    "timer_pause": { "name": "Pause timer", "description": "Pause the board's timer." },
+    "timer_resume": { "name": "Resume timer", "description": "Resume the board's timer." },
+    "timer_cancel": { "name": "Cancel timer", "description": "Cancel the board's timer." }
+  }
+}

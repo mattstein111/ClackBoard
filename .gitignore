@@ -12,3 +12,5 @@ tvos/Config.plist
 tvos/Local.xcconfig
 tvos/build/
 xcuserdata/
+__pycache__/
+.pytest_cache/
