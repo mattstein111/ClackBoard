@@ -26,6 +26,8 @@ class Item:
     shown_at: float | None = None
     weight: float = 1.0
     name: str | None = None  # what the board sensor's state shows instead of the id, e.g. a source's title
+    rows: int | None = None  # the board's size while this item shows; None keeps the size already up
+    cols: int | None = None
 
     def expires(self) -> float | None:
         if self.duration is None:

@@ -87,11 +87,11 @@
         },
         "rows": {
           "name": "Rows",
-          "description": "Changes the board's number of rows (1 to 24). It stays until changed; leave empty to keep the current size."
+          "description": "The board's number of rows (1 to 24) while this message shows. It stays after that until another message changes it; leave empty to keep the current size."
         },
         "cols": {
           "name": "Columns",
-          "description": "Changes the board's number of columns (1 to 64). It stays until changed; leave empty to keep the current size."
+          "description": "The board's number of columns (1 to 64) while this message shows. It stays after that until another message changes it; leave empty to keep the current size."
         },
         "weight": {
           "name": "Rotation weight",
