@@ -1,0 +1,64 @@
+name: Release
+
+# Run from the Actions tab once the version is bumped on main (node tools/version.mjs set X.Y.Z).
+# It drafts a release for v<version> with notes from the merged pull requests and the Android APK
+# attached. HACS ignores drafts: edit the notes, then publish to ship it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node tools/version.mjs)
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "::error::A release for v$v already exists. Bump the version first: node tools/version.mjs set X.Y.Z"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - name: Build the APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CLACKBOARD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CLACKBOARD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export CLACKBOARD_KEYSTORE="$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::No signing key in secrets; the APK uses a throwaway debug key and will not install over an earlier release."
+          fi
+          npm run build:android
+          mv ClackBoard.apk "ClackBoard-${{ steps.version.outputs.version }}.apk"
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: v${{ steps.version.outputs.version }}
+        run: >
+          gh release create "$V" --draft --generate-notes --target "$GITHUB_SHA" --title "$V"
+          "ClackBoard-${{ steps.version.outputs.version }}.apk"

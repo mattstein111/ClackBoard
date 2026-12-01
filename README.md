@@ -61,13 +61,21 @@ To hear a change to `src/sound.ts` without a TV, render it to a WAV file: `node 
 
 URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`.
 
+### Releases
+
+HACS installs from GitHub releases, so a merge to `main` reaches nobody until it is released. One version covers the integration and every app.
+
+1. Bump it on a branch and merge: `node tools/version.mjs set 0.3.0` (CI fails if the files disagree).
+2. Run **Actions > Release > Run workflow**. It drafts release `v0.3.0` with notes from the merged pull requests and the Android APK attached.
+3. Edit the notes so they say what changed for users and anything they must do, then publish. Home Assistant shows them in the update dialog.
+
 ## Install on Google TV or Android TV
 
 > Not yet tested on a device. Menu names vary by model.
 
 Works on Android TV 6.0 and later, including NVIDIA Shield, Chromecast with Google TV, and Google TV Streamer. You need a computer with [adb](https://developer.android.com/tools/releases/platform-tools) on the same network.
 
-1. **Build the APK.** Requires JDK 17 and the Android SDK (`ANDROID_HOME` set).
+1. **Get the APK.** Download `ClackBoard-<version>.apk` from the [latest release](https://github.com/paulmona/ClackBoard/releases/latest), or build it yourself. Building requires JDK 17 and the Android SDK (`ANDROID_HOME` set).
    ```sh
    npm install
    npm run build:android     # writes ClackBoard.apk
@@ -81,11 +89,11 @@ Works on Android TV 6.0 and later, including NVIDIA Shield, Chromecast with Goog
    adb install -r ClackBoard.apk
    ```
 
-ClackBoard appears in the TV's apps row. To update it, rebuild and repeat step 4.
+ClackBoard appears in the TV's apps row. To update it, get the new APK and repeat step 4.
 
 Notes:
 
-- The APK is signed with your local debug key. Installing a build from a different computer requires uninstalling the old one first.
+- Release APKs share one signing key, so each installs over the last. A build of your own is signed with your local debug key; switching between the two requires uninstalling first.
 - If you built with a `.env`, the APK contains your Home Assistant token. Do not share it.
 
 ## Messages

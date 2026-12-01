@@ -10,15 +10,29 @@ android {
         applicationId = "io.github.paulmona.clackboard"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
+        // Derived so every release can install over the last one: 0.2.0 is 200, 1.4.12 is 10412.
+        versionCode = versionName!!.split(".").map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
+    }
+
+    // Release builds from the release workflow are signed with a fixed key from repository secrets, so a
+    // new APK installs over the old one. Local builds fall back to the debug key.
+    val keystore = System.getenv("CLACKBOARD_KEYSTORE")
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("CLACKBOARD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CLACKBOARD_KEY_ALIAS")
+                keyPassword = System.getenv("CLACKBOARD_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Sideload builds are signed with the local debug key; there is no store release yet.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
 
