@@ -1,4 +1,4 @@
-import { CODE_TO_CHAR, COLOR_TILES, COLS, DRUM, DRUM_POS, Grid, ROWS } from "./chars";
+import { CODE_TO_CHAR, CODE_TO_EMOJI, COLOR_TILES, COLS, DRUM, DRUM_POS, EMOJI_BASE, Grid, ROWS } from "./chars";
 import { Plan, plan } from "./transitions";
 
 const BG = "#0c0c0c";
@@ -8,6 +8,20 @@ const SEAM = "#060606";
 
 const CLASSIC = plan("classic", "normal");
 
+// Emoji fonts, bundled with the app (see index.html), then whatever the system has.
+const EMOJI_FONT = {
+  mono: '"ClackBoard Emoji", "Noto Emoji"',
+  colour: '"ClackBoard Colour Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji"',
+};
+
+// Positions: 0 .. DRUM.length - 1 are the drum's flaps, in order. Emoji sit past the end, off the
+// drum: a module flips a few flaps forward, then drops straight onto the emoji.
+const posOf = (code: number): number =>
+  DRUM_POS[code] ?? (code in CODE_TO_EMOJI ? DRUM.length + code - EMOJI_BASE : 0);
+const codeAt = (pos: number): number => (pos < DRUM.length ? DRUM[pos] : EMOJI_BASE + pos - DRUM.length);
+const offDrum = (pos: number) => pos >= DRUM.length;
+const nextFlap = (pos: number) => (offDrum(pos) ? 0 : (pos + 1) % DRUM.length);
+
 interface Tile {
   pos: number; // index into DRUM
   target: number;
@@ -15,6 +29,7 @@ interface Tile {
   stepMs: number; // flap drop time for the current transition
   prog: number | null; // null when idle, else 0..1 through the current drop
   jump: number | null; // drum position the current flap lands on, when skipping the drum
+  run: number; // flaps still to pass before dropping onto an emoji
   drawn: string; // last drawn state key, to skip unchanged tiles
 }
 
@@ -49,7 +64,7 @@ export class Board {
     this.ox = Math.floor((w - (this.tw * COLS + this.gx * (COLS - 1))) / 2);
     this.oy = Math.floor((h - (this.th * ROWS + this.gy * (ROWS - 1))) / 2);
     this.tiles = Array.from({ length: ROWS }, () =>
-      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, stepMs: CLASSIC.stepMs, prog: null, jump: null, drawn: "" })));
+      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, stepMs: CLASSIC.stepMs, prog: null, jump: null, run: 0, drawn: "" })));
     for (const code of DRUM) this.halves.set(code, this.render(code));
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, w, h);
@@ -62,7 +77,18 @@ export class Board {
     g.fillStyle = COLOR_TILES[code] ?? TILE;
     g.fillRect(0, 0, tw, th);
     const ch = CODE_TO_CHAR[code];
-    if (ch && ch !== " ") {
+    const emoji = CODE_TO_EMOJI[code];
+    if (emoji) {
+      const font = `${emoji.style === "mono" ? "bold " : ""}${Math.round(Math.min(tw * 0.9, th * 0.56))}px ${EMOJI_FONT[emoji.style]}`;
+      g.font = font;
+      g.fillStyle = GLYPH; // colours a single-colour font; a colour font ignores it
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      // The emoji selector (U+FE0F) asks for colour, so the browser would skip the one-colour font for it.
+      const glyph = emoji.style === "mono" ? emoji.glyph.replace(/\ufe0f/g, "") : emoji.glyph;
+      g.fillText(glyph, tw / 2, hh + th / 40);
+      this.whenLoaded(code, font, glyph);
+    } else if (ch && ch !== " ") {
       g.fillStyle = GLYPH;
       g.font = `bold ${Math.round(th * 0.62)}px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif`;
       g.textAlign = "center";
@@ -86,6 +112,31 @@ export class Board {
     return [top, bottom, shaded];
   }
 
+  /** The flap images for a code, drawn the first time they're needed. */
+  private face(code: number): Halves {
+    let f = this.halves.get(code);
+    if (!f) this.halves.set(code, (f = this.render(code)));
+    return f;
+  }
+
+  /** An emoji drawn before its font arrived is drawn again once it has. */
+  private whenLoaded(code: number, font: string, glyph: string): void {
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (!fonts || fonts.check(font, glyph)) return;
+    fonts.load(font, glyph).then(() => {
+      if (!fonts.check(font, glyph)) return;
+      this.halves.delete(code);
+      for (const row of this.tiles) for (const t of row) t.drawn = "";
+    }, () => {});
+  }
+
+  /** Aim a moving module: once its run of flaps is used up, the next flap drops onto its emoji. */
+  private aim(t: Tile): void {
+    if (!offDrum(t.target) || t.jump !== null || t.pos === t.target) return;
+    if (t.run > 0) t.run--;
+    else t.jump = t.target;
+  }
+
   /**
    * Flip to a new grid. With `direct`, each changed tile drops a single flap straight to its
    * new character with no stagger, like a clock's digit drum. The countdown needs this: the
@@ -96,7 +147,10 @@ export class Board {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const t = this.tiles[r][c];
-        t.target = DRUM_POS[grid[r]?.[c]] ?? 0;
+        const target = posOf(grid[r]?.[c]);
+        // About as many flaps as a letter would pass, so emoji don't settle ahead of the words around them.
+        if (target !== t.target && offDrum(target)) t.run = 4 + Math.floor(Math.random() * DRUM.length * 0.5);
+        t.target = target;
         if (direct) {
           const heading = t.jump ?? (t.prog === null ? t.pos : -1);
           if (t.target === heading) continue;
@@ -113,6 +167,7 @@ export class Board {
           t.prog = 0;
           t.nextAt = now + how.delay(r, c);
           t.stepMs = how.stepMs;
+          this.aim(t);
         }
       }
     }
@@ -123,7 +178,7 @@ export class Board {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const t = this.tiles[r][c];
-        t.pos = t.target = DRUM_POS[grid[r]?.[c]] ?? 0;
+        t.pos = t.target = posOf(grid[r]?.[c]);
         t.prog = t.jump = null;
       }
     }
@@ -150,13 +205,14 @@ export class Board {
         if (t.prog === null || now < t.nextAt) return;
         t.prog = (now - t.nextAt) / t.stepMs;
         while (t.prog !== null && t.prog >= 1) {
-          t.pos = t.jump ?? (t.pos + 1) % DRUM.length;
+          t.pos = t.jump ?? nextFlap(t.pos);
           t.jump = null;
           landed.push(COLS > 1 ? c / (COLS - 1) : 0.5);
           if (t.pos === t.target) {
             t.prog = null;
             break;
           }
+          this.aim(t);
           t.nextAt += t.stepMs;
           t.prog = (now - t.nextAt) / t.stepMs;
         }
@@ -177,13 +233,13 @@ export class Board {
         if (key === t.drawn) return;
         t.drawn = key;
         const x = this.ox + c * (tw + this.gx);
-        const cur = this.halves.get(DRUM[t.pos])!;
+        const cur = this.face(codeAt(t.pos));
         if (p === 0) {
           ctx.drawImage(cur[0], x, y);
           ctx.drawImage(cur[1], x, y + hh);
           return;
         }
-        const nxt = this.halves.get(DRUM[t.jump ?? (t.pos + 1) % DRUM.length])!;
+        const nxt = this.face(codeAt(t.jump ?? nextFlap(t.pos)));
         ctx.drawImage(nxt[0], x, y);
         ctx.drawImage(cur[1], x, y + hh);
         if (p < 0.5) {

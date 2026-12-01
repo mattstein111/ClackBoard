@@ -1,5 +1,5 @@
 import { Board } from "./board";
-import { layout, parse, setSize } from "./chars";
+import { EmojiStyle, isEmojiStyle, layout, parse, setSize } from "./chars";
 import { Countdown, TIMES_UP } from "./countdown";
 import { HomeAssistant } from "./ha";
 import { loadSettings, Settings, Setup } from "./setup";
@@ -8,7 +8,7 @@ import { isEntrance, isSpeed, isStyle, plan } from "./transitions";
 
 // Optional defaults injected at build time from .env. Settings saved on the setup screen
 // override them, and URL parameters override both for development.
-declare const __CONFIG__: { haUrl: string; haToken: string; entity: string };
+declare const __CONFIG__: { haUrl: string; haToken: string; entity: string; emoji: string };
 declare const tizen: { application: { getCurrentApplication(): { exit(): void } } } | undefined;
 
 const KEY_ENTER = 13;
@@ -53,10 +53,12 @@ function start(): void {
     return true;
   };
   // A message's own transition or speed wins, then a URL parameter, then the setup screen's choice.
+  // Emoji style: a message's own, then a URL parameter, then the build's default.
+  const emojiStyle: EmojiStyle = [param("emoji"), __CONFIG__.emoji].find(isEmojiStyle) ?? "mono";
   const flip = (text: string, at: number) => {
-    const m = parse(text);
+    const m = parse(text, emojiStyle);
     if (m.rows !== undefined || m.cols !== undefined) resize(m.rows, m.cols);
-    const grid = m.grid ?? layout(m.text ?? "");
+    const grid = m.grid ?? layout(m.text ?? "", isEmojiStyle(m.emoji) ? m.emoji : emojiStyle);
     if (!entered && grid.some((row) => row.some((code) => code !== 0))) {
       entered = true;
       const how = [m.entrance, param("entrance")].find(isEntrance) ?? "flip";

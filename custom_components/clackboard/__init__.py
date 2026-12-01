@@ -23,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .board import Board
-from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, ENTRANCES, MAX_COLS, MAX_ROWS, SPEEDS, STYLES
+from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, EMOJI_STYLES, ENTRANCES, MAX_COLS, MAX_ROWS, SPEEDS, STYLES
 from .queue import NORMAL, PRIORITIES
 from .sources import SOURCES
 
@@ -51,6 +51,7 @@ POST_SCHEMA = vol.Schema({
     vol.Optional("transition"): vol.In(STYLES),
     vol.Optional("speed"): vol.In(SPEEDS),
     vol.Optional("entrance"): vol.In(ENTRANCES),
+    vol.Optional("emoji"): vol.In(EMOJI_STYLES),
     vol.Optional("rows"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_ROWS)),
     vol.Optional("cols"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_COLS)),
     vol.Optional("weight", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=10)),
@@ -81,7 +82,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 d["message"], d["priority"],
                 d["duration"].total_seconds() if "duration" in d else None,
                 d.get("id"), d.get("transition"), d.get("speed"), d["weight"],
-                entrance=d.get("entrance"), rows=d.get("rows"), cols=d.get("cols"),
+                entrance=d.get("entrance"), emoji=d.get("emoji"), rows=d.get("rows"), cols=d.get("cols"),
             )
 
     async def clear(call: ServiceCall) -> None:
