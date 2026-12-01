@@ -1,0 +1,8 @@
+# Sections for the release notes GitHub drafts from merged pull requests.
+changelog:
+  exclude:
+    authors:
+      - dependabot
+  categories:
+    - title: Changes
+      labels: ["*"]

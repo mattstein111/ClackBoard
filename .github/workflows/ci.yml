@@ -22,6 +22,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Versions agree
+        run: node tools/version.mjs
       - run: npm run typecheck
       - run: npm run build:tizen
 
