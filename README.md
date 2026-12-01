@@ -57,7 +57,7 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message 
 # open http://localhost:8123/?ha=http://localhost:8123&token=dev
 ```
 
-URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`.
+URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`.
 
 ## Install on Google TV or Android TV
 
@@ -97,6 +97,26 @@ Notes:
 | Character grid (6 rows x 22 codes) | `{"characters": [[0, 8, 5, ...], ...]}` |
 
 Home Assistant text helpers hold at most 255 characters, so a full character grid will not fit in one.
+
+## Transitions
+
+How the board flips to a new message. Pick a default on the setup screen (select a button, or press left and right on it); it applies straight away.
+
+| Transition | Looks like |
+|---|---|
+| Classic | Every module starts at a slightly random moment (the default) |
+| Wave | A diagonal sweep from the top left |
+| Curtain | Opens from the centre outward |
+| Drift | Column by column, left to right, each column with its own lag |
+| Random | A different one of the above for each message |
+
+Speed is slow, normal or fast. A message can override both by being JSON:
+
+```json
+{"text": "GOOD MORNING", "transition": "curtain", "speed": "slow"}
+```
+
+Timer countdowns always flip digit by digit, whatever the transition.
 
 ## Timers
 

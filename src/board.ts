@@ -1,17 +1,18 @@
 import { CODE_TO_CHAR, COLOR_TILES, COLS, DRUM, DRUM_POS, Grid, ROWS } from "./chars";
+import { Plan, plan } from "./transitions";
 
 const BG = "#0c0c0c";
 const TILE = "#181818";
 const GLYPH = "#f0f0ec";
 const SEAM = "#060606";
 
-const STEP_MS = 60; // one flap drop
-const STAGGER_MS = 350; // max random start delay per module
+const CLASSIC = plan("classic", "normal");
 
 interface Tile {
   pos: number; // index into DRUM
   target: number;
   nextAt: number;
+  stepMs: number; // flap drop time for the current transition
   prog: number | null; // null when idle, else 0..1 through the current drop
   jump: number | null; // drum position the current flap lands on, when skipping the drum
   drawn: string; // last drawn state key, to skip unchanged tiles
@@ -47,7 +48,7 @@ export class Board {
     this.ox = Math.floor((w - (this.tw * COLS + this.gx * (COLS - 1))) / 2);
     this.oy = Math.floor((h - (this.th * ROWS + this.gy * (ROWS - 1))) / 2);
     this.tiles = Array.from({ length: ROWS }, () =>
-      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, prog: null, jump: null, drawn: "" })));
+      Array.from({ length: COLS }, () => ({ pos: 0, target: 0, nextAt: 0, stepMs: CLASSIC.stepMs, prog: null, jump: null, drawn: "" })));
     for (const code of DRUM) this.halves.set(code, this.render(code));
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, w, h);
@@ -88,8 +89,9 @@ export class Board {
    * Flip to a new grid. With `direct`, each changed tile drops a single flap straight to its
    * new character with no stagger, like a clock's digit drum. The countdown needs this: the
    * full drum only turns forward, so 9 to 8 would take a whole revolution (several seconds).
+   * Otherwise the transition plan sets each module's start delay and flap speed.
    */
-  set(grid: Grid, now: number, direct = false): void {
+  set(grid: Grid, now: number, direct = false, how: Plan = CLASSIC): void {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const t = this.tiles[r][c];
@@ -105,9 +107,11 @@ export class Board {
           t.jump = t.target;
           t.prog = 0;
           t.nextAt = now;
+          t.stepMs = CLASSIC.stepMs;
         } else if (t.target !== t.pos && t.prog === null) {
           t.prog = 0;
-          t.nextAt = now + Math.random() * STAGGER_MS;
+          t.nextAt = now + how.delay(r, c);
+          t.stepMs = how.stepMs;
         }
       }
     }
@@ -123,7 +127,7 @@ export class Board {
     for (const row of this.tiles) {
       row.forEach((t, c) => {
         if (t.prog === null || now < t.nextAt) return;
-        t.prog = (now - t.nextAt) / STEP_MS;
+        t.prog = (now - t.nextAt) / t.stepMs;
         while (t.prog !== null && t.prog >= 1) {
           t.pos = t.jump ?? (t.pos + 1) % DRUM.length;
           t.jump = null;
@@ -132,8 +136,8 @@ export class Board {
             t.prog = null;
             break;
           }
-          t.nextAt += STEP_MS;
-          t.prog = (now - t.nextAt) / STEP_MS;
+          t.nextAt += t.stepMs;
+          t.prog = (now - t.nextAt) / t.stepMs;
         }
       });
     }
