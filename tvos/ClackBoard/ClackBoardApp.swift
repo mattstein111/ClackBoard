@@ -79,6 +79,7 @@ final class BoardScene: SKScene {
       ha = HomeAssistant(url: settings.haUrl, token: settings.token, entityId: settings.entity,
                          onMessage: { [weak self] in self?.show($0) },
                          onCommand: { [weak self] in self?.countdown.command($0) },
+                         onTimer: { [weak self] in self?.countdown.sync($0) },
                          onStatus: { [weak self] s in
                            // Stay quiet when healthy; only show problems, in a corner.
                            self?.status.text = s == .authFailed ? "HOME ASSISTANT: TOKEN REJECTED" : ""

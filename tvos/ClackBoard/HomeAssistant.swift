@@ -3,6 +3,8 @@
 import Foundation
 
 enum HAStatus { case connecting, connected, authFailed, disconnected }
+/// Timer kept by the ClackBoard integration: when it ends (epoch seconds), or seconds left while paused.
+struct HATimer { let endsAt: Double; let paused: Double? }
 
 final class HomeAssistant {
   private let url: URL
@@ -10,6 +12,8 @@ final class HomeAssistant {
   private let entityId: String
   private let onMessage: (String) -> Void
   private let onCommand: ([String: Any]) -> Void
+  private let onTimer: (HATimer?) -> Void
+  private var attrs: [String: Any] = [:]
   private let onStatus: (HAStatus) -> Void
   private let session = URLSession(configuration: .default)
   private var ws: URLSessionWebSocketTask?
@@ -22,6 +26,7 @@ final class HomeAssistant {
   /// Callbacks run on the main queue.
   init?(url: String, token: String, entityId: String,
         onMessage: @escaping (String) -> Void, onCommand: @escaping ([String: Any]) -> Void,
+        onTimer: @escaping (HATimer?) -> Void,
         onStatus: @escaping (HAStatus) -> Void = { _ in }) {
     var s = url.trimmingCharacters(in: .whitespaces)
     if s.hasPrefix("http") { s = "ws" + s.dropFirst(4) }
@@ -32,6 +37,7 @@ final class HomeAssistant {
     self.entityId = entityId
     self.onMessage = onMessage
     self.onCommand = onCommand
+    self.onTimer = onTimer
     self.onStatus = onStatus
     connect()
   }
@@ -115,16 +121,42 @@ final class HomeAssistant {
     case "event":
       let ev = msg["event"] as? [String: Any]
       if msg["id"] as? Int == entitiesId {
-        // "a" carries the full state on subscribe; "c" carries diffs, with "s" only when the state changed.
+        // "a" carries the full state on subscribe; "c" carries diffs: "+" what changed, "-" removed attributes.
         let added = (ev?["a"] as? [String: Any])?[entityId] as? [String: Any]
-        let changed = ((ev?["c"] as? [String: Any])?[entityId] as? [String: Any])?["+"] as? [String: Any]
-        deliver((added ?? changed)?["s"] as? String)
+        let diff = (ev?["c"] as? [String: Any])?[entityId] as? [String: Any]
+        if let added {
+          attrs = added["a"] as? [String: Any] ?? [:]
+          entity(added["s"] as? String, attrs)
+        } else if let diff {
+          let plus = diff["+"] as? [String: Any]
+          for k in ((diff["-"] as? [String: Any])?["a"] as? [String]) ?? [] { attrs.removeValue(forKey: k) }
+          let changed = plus?["a"] as? [String: Any] ?? [:]
+          attrs.merge(changed) { _, new in new }
+          entity(plus?["s"] as? String, changed)
+        }
       } else if msg["id"] as? Int == commandsId, let data = ev?["data"] as? [String: Any] {
         onCommand(data)
       }
     default:
       break
     }
+  }
+
+  // The ClackBoard integration's sensor carries the message and timer in attributes (no 255-character
+  // limit, and an empty message means a blank board); a text helper carries the message as its state.
+  private func entity(_ state: String?, _ changed: [String: Any]) {
+    if attrs["message"] != nil {
+      if let m = changed["message"] { onMessage(m is NSNull ? "" : jsString(m)) }
+      if let t = changed["timer"] { onTimer(Self.timer(t)) }
+    } else {
+      deliver(state)
+    }
+  }
+
+  private static func timer(_ v: Any) -> HATimer? {
+    guard let t = v as? [String: Any] else { return nil }
+    let paused = t["paused"].flatMap { $0 is NSNull ? nil : jsNumber($0) }
+    return HATimer(endsAt: jsNumber(t["ends_at"] ?? NSNull()), paused: paused)
   }
 
   private func deliver(_ state: String?) {
