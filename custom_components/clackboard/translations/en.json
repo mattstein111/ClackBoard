@@ -10,9 +10,21 @@
     }
   },
   "entity": {
-    "sensor": { "board": { "name": "Board" } },
-    "switch": { "rotation": { "name": "Rotation" } },
-    "number": { "cadence": { "name": "Rotation cadence" } }
+    "sensor": {
+      "board": {
+        "name": "Board"
+      }
+    },
+    "switch": {
+      "rotation": {
+        "name": "Rotation"
+      }
+    },
+    "number": {
+      "cadence": {
+        "name": "Rotation cadence"
+      }
+    }
   },
   "selector": {
     "priority": {
@@ -21,6 +33,12 @@
         "normal": "Normal: show once, in turn",
         "ambient": "Ambient: rotate when idle"
       }
+    },
+    "calendar_mode": {
+      "options": {
+        "next": "Next event",
+        "agenda": "Today's agenda"
+      }
     }
   },
   "services": {
@@ -28,26 +46,339 @@
       "name": "Post",
       "description": "Queue a message for the board.",
       "fields": {
-        "message": { "name": "Message", "description": "Text with optional {red}-style colour tags, a JSON message, or a 6 x 22 character grid." },
-        "priority": { "name": "Priority", "description": "Alert shows at once. Normal shows once, in turn. Ambient rotates whenever nothing else is queued." },
-        "duration": { "name": "Duration", "description": "How long it stays. Defaults: alert 1 minute, normal 2 minutes, ambient until cleared or replaced." },
-        "id": { "name": "ID", "description": "Posting again with the same ID replaces the message in place, e.g. weather." },
-        "transition": { "name": "Transition", "description": "Overrides the board's transition for this message." },
-        "speed": { "name": "Speed", "description": "Overrides the board's speed for this message." }
+        "message": {
+          "name": "Message",
+          "description": "Text with optional {red}-style colour tags, a JSON message, or a 6 x 22 character grid."
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "Alert shows at once. Normal shows once, in turn. Ambient rotates whenever nothing else is queued."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it stays. Defaults: alert 1 minute, normal 2 minutes, ambient until cleared or replaced."
+        },
+        "id": {
+          "name": "ID",
+          "description": "Posting again with the same ID replaces the message in place, e.g. weather."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "Overrides the board's transition for this message."
+        },
+        "speed": {
+          "name": "Speed",
+          "description": "Overrides the board's speed for this message."
+        },
+        "weight": {
+          "name": "Rotation weight",
+          "description": "For ambient messages: how long it stays in rotation compared with others; 2 shows twice as long."
+        }
       }
     },
     "clear": {
       "name": "Clear",
       "description": "Remove a message by ID, or everything when no ID is given.",
-      "fields": { "id": { "name": "ID", "description": "The message to remove." } }
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "The message to remove."
+        }
+      }
     },
     "timer_start": {
       "name": "Start timer",
       "description": "Start or restart the board's timer.",
-      "fields": { "duration": { "name": "Duration", "description": "How long to count down." } }
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long to count down."
+        }
+      }
     },
-    "timer_pause": { "name": "Pause timer", "description": "Pause the board's timer." },
-    "timer_resume": { "name": "Resume timer", "description": "Resume the board's timer." },
-    "timer_cancel": { "name": "Cancel timer", "description": "Cancel the board's timer." }
+    "timer_pause": {
+      "name": "Pause timer",
+      "description": "Pause the board's timer."
+    },
+    "timer_resume": {
+      "name": "Resume timer",
+      "description": "Resume the board's timer."
+    },
+    "timer_cancel": {
+      "name": "Cancel timer",
+      "description": "Cancel the board's timer."
+    }
+  },
+  "config_subentries": {
+    "weather": {
+      "entry_type": "Weather",
+      "initiate_flow": {
+        "user": "Add weather"
+      },
+      "step": {
+        "user": {
+          "title": "Add weather",
+          "data": {
+            "entity_id": "Weather entity",
+            "title": "Title",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "title": "Top line, e.g. your town. Defaults to your Home Assistant location name.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        },
+        "reconfigure": {
+          "title": "Change weather",
+          "data": {
+            "entity_id": "Weather entity",
+            "title": "Title",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "title": "Top line, e.g. your town. Defaults to your Home Assistant location name.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "now_playing": {
+      "entry_type": "Now playing",
+      "initiate_flow": {
+        "user": "Add now playing"
+      },
+      "step": {
+        "user": {
+          "title": "Add now playing",
+          "data": {
+            "entity_ids": "Media players",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "entity_ids": "Shows the song and artist while any of these plays, and leaves the queue 30 seconds after they stop.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        },
+        "reconfigure": {
+          "title": "Change now playing",
+          "data": {
+            "entity_ids": "Media players",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "entity_ids": "Shows the song and artist while any of these plays, and leaves the queue 30 seconds after they stop.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "calendar": {
+      "entry_type": "Calendar",
+      "initiate_flow": {
+        "user": "Add calendar"
+      },
+      "step": {
+        "user": {
+          "title": "Add calendar",
+          "data": {
+            "entity_id": "Calendar",
+            "mode": "Show",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        },
+        "reconfigure": {
+          "title": "Change calendar",
+          "data": {
+            "entity_id": "Calendar",
+            "mode": "Show",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "sports": {
+      "entry_type": "Sports",
+      "initiate_flow": {
+        "user": "Add sports scores"
+      },
+      "step": {
+        "user": {
+          "title": "Add sports scores",
+          "data": {
+            "entity_id": "Team Tracker sensor",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "entity_id": "Needs the Team Tracker integration from HACS.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        },
+        "reconfigure": {
+          "title": "Change sports",
+          "data": {
+            "entity_id": "Team Tracker sensor",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "entity_id": "Needs the Team Tracker integration from HACS.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "quote": {
+      "entry_type": "Quote of the day",
+      "initiate_flow": {
+        "user": "Add quote of the day"
+      },
+      "step": {
+        "user": {
+          "title": "Add quote of the day",
+          "data": {
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        },
+        "reconfigure": {
+          "title": "Change quote of the day",
+          "data": {
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "countdown": {
+      "entry_type": "Countdown",
+      "initiate_flow": {
+        "user": "Add countdown"
+      },
+      "step": {
+        "user": {
+          "title": "Add countdown",
+          "data": {
+            "name": "Name",
+            "date": "Date",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "name": "For example CHRISTMAS. It leaves the board after the date.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        },
+        "reconfigure": {
+          "title": "Change countdown",
+          "data": {
+            "name": "Name",
+            "date": "Date",
+            "priority": "Priority",
+            "weight": "Rotation weight",
+            "active_from": "Active from",
+            "active_to": "Active until"
+          },
+          "data_description": {
+            "name": "For example CHRISTMAS. It leaves the board after the date.",
+            "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
+            "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
+            "active_from": "Only show it from this time. Leave both times empty to show it all day.",
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
   }
 }

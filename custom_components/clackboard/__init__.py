@@ -12,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .board import Board
+from .sources import SOURCES
 from .const import DOMAIN, SPEEDS, STYLES
 from .queue import NORMAL, PRIORITIES
 
@@ -25,6 +26,7 @@ POST_SCHEMA = vol.Schema({
     vol.Optional("id"): cv.string,
     vol.Optional("transition"): vol.In(STYLES),
     vol.Optional("speed"): vol.In(SPEEDS),
+    vol.Optional("weight", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=10)),
 })
 CLEAR_SCHEMA = vol.Schema({vol.Optional("id"): cv.string})
 TIMER_START_SCHEMA = vol.Schema({vol.Required("duration"): cv.time_period})
@@ -43,7 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         _board(hass).post(
             d["message"], d["priority"],
             d["duration"].total_seconds() if "duration" in d else None,
-            d.get("id"), d.get("transition"), d.get("speed"),
+            d.get("id"), d.get("transition"), d.get("speed"), d["weight"],
         )
 
     @callback
@@ -70,10 +72,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await board.async_load()
     hass.data[DOMAIN] = board
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Content sources are subentries; adding, changing or removing one reloads the entry.
+    board.sources = [SOURCES[s.subentry_type](hass, board, s) for s in entry.subentries.values()
+                     if s.subentry_type in SOURCES]
+    for source in board.sources:
+        await source.async_start()
+    entry.async_on_unload(entry.add_update_listener(_reload))
     return True
+
+
+async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        hass.data.pop(DOMAIN).shutdown()
+        board = hass.data.pop(DOMAIN)
+        for source in board.sources:
+            source.stop()
+        board.shutdown()
     return ok

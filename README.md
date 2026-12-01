@@ -161,6 +161,27 @@ data:
 
 `message` takes the same formats as the text helper (text, colour tags, JSON, or a 6 x 22 character grid as a list). `transition` and `speed` override the board's style for that message. `clackboard.clear` removes a message by `id`, or everything without one.
 
+### Content sources
+
+Ready-made content, added without YAML: open **Settings > Devices & services > ClackBoard** and use the **Add** buttons (weather, now playing, calendar, sports, quote of the day, countdown). Each one keeps its own message in the queue up to date.
+
+| Source | Shows | Needs |
+|---|---|---|
+| Weather | Title, condition, now, today's high and low, wind | Any `weather` entity |
+| Now playing | Song (tidied, up to two rows) and artist while playing; leaves 30 seconds after playback stops | One or more `media_player` entities |
+| Calendar | The next event with its day and time, or today's agenda | Any `calendar` entity |
+| Sports | Score and game clock, or the start time before the game | The [Team Tracker](https://github.com/vasqued2/ha-teamtracker) integration from HACS |
+| Quote of the day | A different short quote each day, from a list built into the integration | Nothing |
+| Countdown | Days until a date; leaves the board after it | Nothing |
+
+Every source also has:
+
+- **Priority:** usually ambient, so it rotates with the rest. Normal shows once each time the content changes; alert interrupts.
+- **Rotation weight:** how long it stays compared with other ambient content (2 shows twice as long).
+- **Active from / until:** an optional daily window, for example weather only in the mornings.
+
+Text is fitted to 22 x 6: long words split, extra rows are dropped, and characters the board has no flap for (accents, emoji) are removed or simplified.
+
 ### Entities
 
 Names shown without an area; with one, they gain its prefix (`sensor.living_room_clackboard_board`).

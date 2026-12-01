@@ -27,6 +27,13 @@ post:
       selector:
         select:
           options: [slow, normal, fast]
+    weight:
+      default: 1
+      selector:
+        number:
+          min: 0.5
+          max: 5
+          step: 0.5
 clear:
   fields:
     id:

@@ -2,7 +2,8 @@
 
 alert   shows at once, newest first, until its duration runs out.
 normal  waits its turn, shows once for its duration, then goes.
-ambient rotates on the cadence whenever nothing else is queued, until cleared, replaced or expired.
+ambient rotates whenever nothing else is queued, until cleared, replaced or expired; each item shows for
+        the cadence times its weight.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ class Item:
     duration: float | None
     posted: float
     shown_at: float | None = None
+    weight: float = 1.0
 
     def expires(self) -> float | None:
         if self.duration is None:
@@ -79,16 +81,20 @@ class BoardQueue:
         if self.rot_at is None:
             self.rot_at = now
         elif self.rotate and len(ambient) > 1 and self.cadence > 0:
-            steps = int((now - self.rot_at) // self.cadence)
-            self.rot_index += steps
-            self.rot_at += steps * self.cadence
+            while now - self.rot_at >= (dwell := self._dwell(ambient[self.rot_index % len(ambient)])):
+                self.rot_at += dwell
+                self.rot_index += 1
         return ambient[self.rot_index % len(ambient)]
+
+    def _dwell(self, item: Item) -> float:
+        return self.cadence * max(item.weight, 0.1)
 
     def next_change(self, now: float) -> float | None:
         """When current() may next return something different, or None if only a post can change it."""
         times = [e for i in self.items if (e := i.expires()) is not None]
-        if self.rot_at is not None and self.rotate and len(self._of(AMBIENT)) > 1 and self.cadence > 0:
-            times.append(self.rot_at + self.cadence)
+        ambient = self._of(AMBIENT)
+        if self.rot_at is not None and self.rotate and len(ambient) > 1 and self.cadence > 0:
+            times.append(self.rot_at + self._dwell(ambient[self.rot_index % len(ambient)]))
         later = [t for t in times if t > now]
         return min(later) if later else None
 
