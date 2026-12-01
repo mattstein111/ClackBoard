@@ -113,6 +113,7 @@ export interface Message {
   grid: Grid;
   transition?: unknown; // per-message overrides, checked by the caller
   speed?: unknown;
+  entrance?: unknown;
 }
 
 /** Accept plain text, {"text": ...}, {"characters": grid} or a bare 6 x 22 grid. */
@@ -125,8 +126,8 @@ export function parse(input: string): Message {
   }
   let opts = {};
   if (data && typeof data === "object" && !Array.isArray(data)) {
-    const obj = data as { characters?: unknown; text?: unknown; transition?: unknown; speed?: unknown };
-    opts = { transition: obj.transition, speed: obj.speed };
+    const obj = data as { characters?: unknown; text?: unknown; transition?: unknown; speed?: unknown; entrance?: unknown };
+    opts = { transition: obj.transition, speed: obj.speed, entrance: obj.entrance };
     if (obj.characters === undefined) return { grid: layout(String(obj.text ?? "")), ...opts };
     data = obj.characters;
   }

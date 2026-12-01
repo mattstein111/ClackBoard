@@ -31,6 +31,10 @@ post:
       selector:
         select:
           options: [slow, normal, fast]
+    entrance:
+      selector:
+        select:
+          options: [flip, instant, scramble]
     weight:
       default: 1
       selector:

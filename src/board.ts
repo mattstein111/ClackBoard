@@ -117,6 +117,26 @@ export class Board {
     }
   }
 
+  /** Show a grid at once, with no flapping, as if the board had been sitting on it. */
+  place(grid: Grid): void {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = this.tiles[r][c];
+        t.pos = t.target = DRUM_POS[grid[r][c]] ?? 0;
+        t.prog = t.jump = null;
+      }
+    }
+  }
+
+  /** Put every idle tile on a random flap, so the next set() flips in from a jumble. */
+  scramble(): void {
+    for (const row of this.tiles) {
+      for (const t of row) {
+        if (t.prog === null) t.pos = t.target = Math.floor(Math.random() * DRUM.length);
+      }
+    }
+  }
+
   busy(): boolean {
     return this.tiles.some((row) => row.some((t) => t.prog !== null));
   }

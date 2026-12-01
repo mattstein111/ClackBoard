@@ -5,6 +5,10 @@ export const STYLES = ["classic", "wave", "curtain", "drift", "random"] as const
 export const SPEEDS = ["slow", "normal", "fast"] as const;
 export type Style = (typeof STYLES)[number];
 export type Speed = (typeof SPEEDS)[number];
+// How the first message arrives when the app starts, e.g. when the TV switches back to the board:
+// flipping in from blank, already in place, or flipping in from scrambled tiles.
+export const ENTRANCES = ["flip", "instant", "scramble"] as const;
+export type Entrance = (typeof ENTRANCES)[number];
 
 export interface Plan {
   stepMs: number; // one flap drop
@@ -16,6 +20,7 @@ const SCALE: Record<Speed, number> = { slow: 1.5, normal: 1, fast: 0.65 };
 
 export const isStyle = (s: unknown): s is Style => STYLES.indexOf(s as Style) !== -1;
 export const isSpeed = (s: unknown): s is Speed => SPEEDS.indexOf(s as Speed) !== -1;
+export const isEntrance = (s: unknown): s is Entrance => ENTRANCES.indexOf(s as Entrance) !== -1;
 
 export function plan(style: Style, speed: Speed): Plan {
   const k = SCALE[speed];
