@@ -18,11 +18,12 @@ from .const import DEFAULT_COLS, DEFAULT_ROWS, DOMAIN, MAX_COLS, MAX_ROWS, TIMES
 from .queue import DEFAULT_DURATION, BoardQueue, Item
 
 
-def compose(message: Any, transition: str | None, speed: str | None, entrance: str | None = None) -> str:
-    """The string the TV parses: plain text, or JSON when it carries a grid, a transition or an entrance."""
+def compose(message: Any, transition: str | None, speed: str | None, entrance: str | None = None,
+            emoji: str | None = None) -> str:
+    """The string the TV parses: plain text, or JSON when it carries a grid, a transition, an entrance or an emoji style."""
     if not isinstance(message, str):
-        message = json.dumps(message if isinstance(message, dict) else {"characters": message})
-    if not (transition or speed or entrance):
+        message = json.dumps(message if isinstance(message, dict) else {"characters": message}, ensure_ascii=False)
+    if not (transition or speed or entrance or emoji):
         return message
     try:
         data = json.loads(message)
@@ -36,7 +37,9 @@ def compose(message: Any, transition: str | None, speed: str | None, entrance: s
         data["speed"] = speed
     if entrance:
         data["entrance"] = entrance
-    return json.dumps(data, separators=(",", ":"))
+    if emoji:
+        data["emoji"] = emoji
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False)
 
 
 class Board:
@@ -104,7 +107,7 @@ class Board:
     @callback
     def post(self, message: Any, priority: str, duration: float | None = None, item_id: str | None = None,
              transition: str | None = None, speed: str | None = None, weight: float = 1.0,
-             entrance: str | None = None, name: str | None = None,
+             entrance: str | None = None, name: str | None = None, emoji: str | None = None,
              rows: int | None = None, cols: int | None = None) -> None:
         # A character grid carries its own size, as it does on the TV, unless the post gives one. The size rides
         # on the item and only becomes the board's when the item shows (see refresh).
@@ -116,7 +119,7 @@ class Board:
             item_id = f"{priority}-{int(dt_util.utcnow().timestamp())}-{self._seq}"
         self.queue.post(Item(
             id=item_id,
-            message=compose(message, transition, speed, entrance),
+            message=compose(message, transition, speed, entrance, emoji),
             priority=priority,
             duration=DEFAULT_DURATION[priority] if duration is None else duration,
             posted=dt_util.utcnow().timestamp(),

@@ -1,6 +1,6 @@
 // Bundles src/ into dist/ as a single classic script, targeting the oldest browser engine
 // we expect on a TV (Tizen 4 / 2018 models ship Chromium 56).
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import * as esbuild from "esbuild";
 
 function env() {
@@ -18,10 +18,14 @@ const config = {
   haUrl: e.CLACKBOARD_HA_URL ?? "",
   haToken: e.CLACKBOARD_HA_TOKEN ?? "",
   entity: e.CLACKBOARD_ENTITY ?? "input_text.clackboard_message",
+  emoji: e.CLACKBOARD_EMOJI ?? "mono", // mono or colour
 };
 
 mkdirSync("dist", { recursive: true });
 copyFileSync("src/index.html", "dist/index.html");
+// Emoji fonts (see src/fonts/README.md).
+mkdirSync("dist/fonts", { recursive: true });
+for (const f of readdirSync("src/fonts")) if (/\.(ttf|woff2?)$/.test(f)) copyFileSync(`src/fonts/${f}`, `dist/fonts/${f}`);
 const opts = {
   entryPoints: ["src/main.ts"],
   bundle: true,
