@@ -1,0 +1,112 @@
+import json
+from datetime import timedelta
+
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+DOMAIN = "clackboard"
+BOARD = "sensor.clackboard_board"
+
+
+async def setup(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, title="ClackBoard", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def post(hass, **data):
+    await hass.services.async_call(DOMAIN, "post", data, blocking=True)
+
+
+async def test_config_flow(hass: HomeAssistant):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == "form"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert hass.states.get(BOARD).state == "idle"
+    assert hass.states.get("switch.clackboard_rotation").state == "on"
+    assert hass.states.get("number.clackboard_rotation_cadence").state == "60.0"
+
+
+async def test_queue_through_services(hass: HomeAssistant, freezer):
+    await setup(hass)
+    await post(hass, message="SUNNY 20°", priority="ambient", id="weather")
+    st = hass.states.get(BOARD)
+    assert st.state == "weather"
+    assert st.attributes["message"] == "SUNNY 20°"
+
+    await post(hass, message="SOMEONE AT THE DOOR", priority="alert", id="door", duration={"seconds": 30})
+    assert hass.states.get(BOARD).state == "door"
+
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(BOARD).state == "weather"
+
+    await post(hass, message="RAIN 12°", priority="ambient", id="weather")
+    assert hass.states.get(BOARD).attributes["message"] == "RAIN 12°"
+
+    await hass.services.async_call(DOMAIN, "clear", {"id": "weather"}, blocking=True)
+    assert hass.states.get(BOARD).state == "idle"
+
+
+async def test_full_grid_and_transition(hass: HomeAssistant):
+    await setup(hass)
+    grid = [[63] * 22 for _ in range(6)]
+    await post(hass, message=grid, transition="wave")
+    msg = json.loads(hass.states.get(BOARD).attributes["message"])
+    assert msg == {"characters": grid, "transition": "wave"}
+    assert len(hass.states.get(BOARD).attributes["message"]) > 255
+
+
+async def test_rotation_entities(hass: HomeAssistant, freezer):
+    await setup(hass)
+    await post(hass, message="A", priority="ambient", id="a")
+    await post(hass, message="B", priority="ambient", id="b")
+    await hass.services.async_call("number", "set_value",
+                                   {"entity_id": "number.clackboard_rotation_cadence", "value": 20}, blocking=True)
+    assert hass.states.get(BOARD).state == "a"
+    freezer.tick(timedelta(seconds=21))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(BOARD).state == "b"
+    await hass.services.async_call("switch", "turn_off",
+                                   {"entity_id": "switch.clackboard_rotation"}, blocking=True)
+    freezer.tick(timedelta(seconds=60))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(BOARD).state == "b"
+
+
+async def test_timer(hass: HomeAssistant):
+    await setup(hass)
+    await hass.services.async_call(DOMAIN, "timer_start", {"duration": {"minutes": 5}}, blocking=True)
+    t = hass.states.get(BOARD).attributes["timer"]
+    assert t["paused"] is None and t["ends_at"] > 0
+    await hass.services.async_call(DOMAIN, "timer_pause", {}, blocking=True)
+    assert hass.states.get(BOARD).attributes["timer"]["paused"] in (299, 300)
+    await hass.services.async_call(DOMAIN, "timer_resume", {}, blocking=True)
+    assert hass.states.get(BOARD).attributes["timer"]["paused"] is None
+    await hass.services.async_call(DOMAIN, "timer_cancel", {}, blocking=True)
+    assert hass.states.get(BOARD).attributes["timer"] is None
+
+
+async def test_unload(hass: HomeAssistant):
+    entry = await setup(hass)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_queue_survives_reload(hass: HomeAssistant, freezer):
+    entry = await setup(hass)
+    await post(hass, message="SUNNY", priority="ambient", id="weather")
+    freezer.tick(timedelta(seconds=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(BOARD).state == "weather"
+    assert hass.states.get(BOARD).attributes["message"] == "SUNNY"

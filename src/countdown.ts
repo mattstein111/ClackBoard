@@ -53,6 +53,21 @@ export class Countdown {
     }
   }
 
+  /** Follow a timer kept by the ClackBoard integration instead of clackboard_timer events. */
+  sync(t: { ends_at: number; paused: number | null } | null, now = Date.now()): void {
+    if (!t) return this.command({ action: "cancel" });
+    this.doneUntil = 0;
+    if (t.paused !== null) {
+      this.running = true;
+      this.paused = t.paused;
+      return;
+    }
+    this.paused = null;
+    this.endsAt = t.ends_at * 1000;
+    // A timer that finished before we heard of it (TV was off) is not worth a late TIME'S UP.
+    this.running = this.endsAt > now;
+  }
+
   /** Ends TIME'S UP early. Returns false when it is not showing, so the key can do its usual job. */
   dismiss(now = Date.now()): boolean {
     if (this.running || this.paused !== null || now >= this.doneUntil) return false;

@@ -24,3 +24,11 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /tests
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        patterns: ["*"]

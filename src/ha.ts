@@ -2,6 +2,8 @@
 // because TV app platforms can open connections but cannot reliably accept them.
 
 export type Status = "connecting" | "connected" | "auth_failed" | "disconnected";
+/** Timer kept by the ClackBoard integration: when it ends (epoch seconds), or seconds left while paused. */
+export type Timer = { ends_at: number; paused: number | null } | null;
 
 function wsUrl(url: string): string {
   return url.replace(/^http/, "ws").replace(/\/$/, "") + "/api/websocket";
@@ -20,6 +22,7 @@ export class HomeAssistant {
     private entityId: string,
     private onMessage: (text: string) => void,
     private onCommand: (data: Record<string, unknown>) => void,
+    private onTimer: (t: Timer) => void,
     private onStatus: (s: Status) => void = () => {},
   ) {
     this.connect();
@@ -55,6 +58,7 @@ export class HomeAssistant {
   }
 
   private entitiesId = 0;
+  private attrs: Record<string, unknown> = {};
   private commandsId = 0;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -80,12 +84,32 @@ export class HomeAssistant {
         break;
       case "event":
         if (msg.id === this.entitiesId) {
-          // "a" carries the full state on subscribe; "c" carries diffs, with "s" only when the state changed.
-          this.deliver(msg.event?.a?.[this.entityId]?.s ?? msg.event?.c?.[this.entityId]?.["+"]?.s);
+          // "a" carries the full state on subscribe; "c" carries diffs: "+" what changed, "-" removed attributes.
+          const added = msg.event?.a?.[this.entityId];
+          const diff = msg.event?.c?.[this.entityId];
+          if (added) {
+            this.attrs = { ...added.a };
+            this.entity(added.s, this.attrs);
+          } else if (diff) {
+            for (const k of diff["-"]?.a ?? []) delete this.attrs[k];
+            Object.assign(this.attrs, diff["+"]?.a);
+            this.entity(diff["+"]?.s, diff["+"]?.a ?? {});
+          }
         } else if (msg.id === this.commandsId && msg.event?.data) {
           this.onCommand(msg.event.data);
         }
         break;
+    }
+  }
+
+  // The ClackBoard integration's sensor carries the message and timer in attributes (no 255-character
+  // limit, and an empty message means a blank board); a text helper carries the message as its state.
+  private entity(state: string | undefined, changed: Record<string, unknown>): void {
+    if ("message" in this.attrs) {
+      if ("message" in changed) this.onMessage(String(changed.message ?? ""));
+      if ("timer" in changed) this.onTimer((changed.timer as Timer) ?? null);
+    } else {
+      this.deliver(state);
     }
   }
 

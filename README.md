@@ -120,6 +120,61 @@ Timer countdowns always flip digit by digit, whatever the transition.
 
 The Apple TV app has no setup screen yet, so it reads its default from the `Transition` and `Speed` keys in `Config.plist`. In the simulator, the `-transition` and `-speed` launch arguments override them.
 
+## Home Assistant integration
+
+The `input_text` helper is the simple way to drive the board. The ClackBoard integration is the better one once several automations want the screen: it keeps a message queue with priorities, rotates ambient content, and has no 255-character limit, so a full board of colour tiles fits.
+
+### Install
+
+1. In HACS, open the menu, choose **Custom repositories**, and add `https://github.com/paulmona/ClackBoard` as an **Integration**. Install **ClackBoard** and restart Home Assistant.
+2. Go to **Settings > Devices & services > Add integration** and add **ClackBoard**. There is nothing to configure.
+3. In the TV app's setup screen, set the entity to `sensor.clackboard_board`. Messages and timers both work with a regular (non-admin) user.
+
+To install without HACS, copy `custom_components/clackboard` into your Home Assistant `config/custom_components/` folder.
+
+### Posting messages
+
+| Priority | Behaviour | Default duration |
+|---|---|---|
+| `alert` | Shows at once, interrupting anything else; the newest alert wins | 1 minute |
+| `normal` | Shows once, in turn, after any alerts | 2 minutes |
+| `ambient` | Rotates on the cadence whenever nothing else is queued | Until cleared or replaced |
+
+Posting again with the same `id` replaces that message in place, so a weather automation can update its own slot without checking what else is on the board:
+
+```yaml
+action: clackboard.post
+data:
+  id: weather
+  priority: ambient
+  message: "COLLINGWOOD\nSUNNY 20°"
+```
+
+```yaml
+action: clackboard.post
+data:
+  priority: alert
+  duration: 30
+  message: "{red} SOMEONE AT THE DOOR {red}"
+  transition: curtain
+```
+
+`message` takes the same formats as the text helper (text, colour tags, JSON, or a 6 x 22 character grid as a list). `transition` and `speed` override the board's style for that message. `clackboard.clear` removes a message by `id`, or everything without one.
+
+### Entities
+
+| Entity | Does |
+|---|---|
+| `sensor.clackboard_board` | What the TV watches. Its state is the `id` showing (or `idle`); the message, timer and queue are attributes, kept out of history |
+| `switch.clackboard_rotation` | Turns ambient rotation on or off |
+| `number.clackboard_rotation_cadence` | Seconds each ambient message shows before the next |
+
+The queue survives Home Assistant restarts.
+
+### Timers
+
+`clackboard.timer_start` (with a `duration`), `clackboard.timer_pause`, `clackboard.timer_resume` and `clackboard.timer_cancel` drive the board's timer. The integration keeps the timer in the sensor, so unlike `clackboard_timer` events, it needs no admin token, and a TV that turns on mid-timer picks it up.
+
 ## Timers
 
 ClackBoard runs its own timers. Home Assistant only has to tell it to start one, which it does by firing a `clackboard_timer` event. While a timer runs, the board shows a live countdown, flipping one flap per second like a clock. When it is paused, the board says so. When it runs out, an old-school kitchen-timer bell rings for a few seconds and the board shows TIME'S UP for 30 seconds, then the last message returns. Press **OK** (or tap the screen) to silence the bell and bring the message back straight away. Messages that arrive during a timer wait until it ends.
