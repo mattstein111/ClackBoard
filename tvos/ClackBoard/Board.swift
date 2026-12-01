@@ -7,8 +7,7 @@ private let TILE = UIColor(hex: 0x181818)
 private let GLYPH = UIColor(hex: 0xf0f0ec)
 private let SEAM = UIColor(hex: 0x060606)
 
-private let STEP_MS = 60.0 // one flap drop
-private let STAGGER_MS = 350.0 // max random start delay per module
+private let CLASSIC = plan("classic", "normal")
 
 extension UIColor {
   convenience init(hex: UInt32) {
@@ -23,6 +22,7 @@ private final class Tile {
   var pos = 0 // index into DRUM
   var target = 0
   var nextAt = 0.0
+  var stepMs = CLASSIC.stepMs // flap drop time for the current transition
   var prog: Double? // nil when idle, else 0..1 through the current drop
   var jump: Int? // drum position the current flap lands on, when skipping the drum
   var drawn = "" // last drawn state key, to skip unchanged tiles
@@ -130,7 +130,8 @@ final class Board {
   /// Flip to a new grid. With `direct`, each changed tile drops a single flap straight to its
   /// new character with no stagger, like a clock's digit drum. The countdown needs this: the
   /// full drum only turns forward, so 9 to 8 would take a whole revolution (several seconds).
-  func set(_ grid: Grid, now: Double, direct: Bool = false) {
+  /// Otherwise the transition plan sets each module's start delay and flap speed.
+  func set(_ grid: Grid, now: Double, direct: Bool = false, how: Plan = CLASSIC) {
     for r in 0..<ROWS {
       for c in 0..<COLS {
         let t = tiles[r][c]
@@ -147,9 +148,11 @@ final class Board {
           t.jump = t.target
           t.prog = 0
           t.nextAt = now
+          t.stepMs = CLASSIC.stepMs
         } else if t.target != t.pos && t.prog == nil {
           t.prog = 0
-          t.nextAt = now + Double.random(in: 0..<STAGGER_MS)
+          t.nextAt = now + how.delay(r, c)
+          t.stepMs = how.stepMs
         }
       }
     }
@@ -163,7 +166,7 @@ final class Board {
     for row in tiles {
       for (c, t) in row.enumerated() {
         guard t.prog != nil, now >= t.nextAt else { continue }
-        t.prog = (now - t.nextAt) / STEP_MS
+        t.prog = (now - t.nextAt) / t.stepMs
         while let p = t.prog, p >= 1 {
           t.pos = t.jump ?? (t.pos + 1) % DRUM.count
           t.jump = nil
@@ -172,8 +175,8 @@ final class Board {
             t.prog = nil
             break
           }
-          t.nextAt += STEP_MS
-          t.prog = (now - t.nextAt) / STEP_MS
+          t.nextAt += t.stepMs
+          t.prog = (now - t.nextAt) / t.stepMs
         }
       }
     }

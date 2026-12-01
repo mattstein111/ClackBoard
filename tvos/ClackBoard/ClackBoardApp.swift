@@ -10,7 +10,7 @@ private let DEMO = [
 
 /// Settings come from Config.plist (copied from Config.example.plist at build time). Launch
 /// arguments override them for development, like the web app's URL parameters:
-/// -ha <url> -token <token> -entity <id> -message <text> -demo 1 -mute 1
+/// -ha <url> -token <token> -entity <id> -message <text> -demo 1 -mute 1 -transition <style> -speed <speed>
 struct Settings {
   let haUrl: String
   let token: String
@@ -18,6 +18,10 @@ struct Settings {
   let message: String?
   let demo: Bool
   let mute: Bool
+  let transitionArg: String? // launch argument, checked per message after the message's own choice
+  let speedArg: String?
+  let transition: String // default from Config.plist
+  let speed: String
 
   static func load() -> Settings {
     var plist: [String: Any] = [:]
@@ -32,10 +36,15 @@ struct Settings {
       return v.trimmingCharacters(in: .whitespaces)
     }
     let entity = value("entity", "CLACKBOARD_ENTITY")
+    let transition = (plist["Transition"] as? String)?.trimmingCharacters(in: .whitespaces)
+    let speed = (plist["Speed"] as? String)?.trimmingCharacters(in: .whitespaces)
     return Settings(haUrl: value("ha", "CLACKBOARD_HA_URL"), token: value("token", "CLACKBOARD_HA_TOKEN"),
                     entity: entity.isEmpty ? "input_text.clackboard_message" : entity,
                     message: args.string(forKey: "message"), demo: args.string(forKey: "demo") != nil,
-                    mute: args.string(forKey: "mute") != nil)
+                    mute: args.string(forKey: "mute") != nil,
+                    transitionArg: args.string(forKey: "transition"), speedArg: args.string(forKey: "speed"),
+                    transition: isStyle(transition) ? transition! : "classic",
+                    speed: isSpeed(speed) ? speed! : "normal")
   }
 }
 
@@ -50,7 +59,7 @@ final class BoardScene: SKScene {
   private var settledAt = 0.0
   private var pending: (text: String, raw: Bool)?
   // The latest message stays underneath a running timer and comes back when it ends.
-  private var message = blankGrid()
+  private var message: (text: String, raw: Bool) = ("", false)
   private var timerText: String?
   private let countdown = Countdown()
 
@@ -83,8 +92,16 @@ final class BoardScene: SKScene {
   private func show(_ text: String, raw: Bool = false) {
     // Before the first frame there is no clock yet; hold the message until there is.
     guard now > 0 else { pending = (text, raw); return }
-    message = raw ? layout(text) : parse(text)
-    if timerText == nil { board.set(message, now: now + 300) }
+    message = (text, raw)
+    if timerText == nil { flip(message, at: now + 300) }
+  }
+
+  /// A message's own transition or speed wins, then a launch argument, then Config.plist.
+  private func flip(_ m: (text: String, raw: Bool), at: Double) {
+    let msg = m.raw ? Message(grid: layout(m.text)) : parse(m.text)
+    let tr = [msg.transition, settings.transitionArg].first(where: isStyle).map { $0 as! String } ?? settings.transition
+    let sp = [msg.speed, settings.speedArg].first(where: isSpeed).map { $0 as! String } ?? settings.speed
+    board.set(msg.grid, now: at, direct: false, how: plan(tr, sp))
   }
 
   /// Select on the remote while TIME'S UP is showing silences the bell and brings the message back.
@@ -100,7 +117,7 @@ final class BoardScene: SKScene {
     let tt = countdown.text()
     if tt != timerText {
       if tt == TIMES_UP { sound?.ring() } else { sound?.stopRing() }
-      if let tt { board.set(layout(tt), now: now, direct: timerText != nil) } else { board.set(message, now: now) }
+      if let tt { board.set(layout(tt), now: now, direct: timerText != nil) } else { flip(message, at: now) }
       timerText = tt
     }
     board.draw()
