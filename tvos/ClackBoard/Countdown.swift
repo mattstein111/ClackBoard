@@ -64,6 +64,21 @@ final class Countdown {
     }
   }
 
+  /// Follow a timer kept by the ClackBoard integration instead of clackboard_timer events.
+  func sync(_ t: HATimer?, now: Double = wallMs()) {
+    guard let t else { return command(["action": "cancel"]) }
+    doneUntil = 0
+    if let p = t.paused {
+      running = true
+      paused = Int(p.rounded(.up)) // the integration sends whole seconds
+      return
+    }
+    paused = nil
+    endsAt = t.endsAt * 1000
+    // A timer that finished before we heard of it (TV was off) is not worth a late TIME'S UP.
+    running = endsAt > now
+  }
+
   /// Ends TIME'S UP early. Returns false when it is not showing, so the key can do its usual job.
   func dismiss(now: Double = wallMs()) -> Bool {
     if running || paused != nil || now >= doneUntil { return false }

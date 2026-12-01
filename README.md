@@ -128,7 +128,7 @@ The `input_text` helper is the simple way to drive the board. The ClackBoard int
 
 1. In HACS, open the menu, choose **Custom repositories**, and add `https://github.com/paulmona/ClackBoard` as an **Integration**. Install **ClackBoard** and restart Home Assistant.
 2. Go to **Settings > Devices & services > Add integration** and add **ClackBoard**. There is nothing to configure.
-3. In the TV app's setup screen, set the entity to `sensor.clackboard_board`. Messages and timers both work with a regular (non-admin) user.
+3. In the TV app's setup screen, set the entity to `sensor.clackboard_board`. On Apple TV, set `CLACKBOARD_ENTITY` in `Config.plist` instead. Messages and timers both work with a regular (non-admin) user.
 
 To install without HACS, copy `custom_components/clackboard` into your Home Assistant `config/custom_components/` folder.
 

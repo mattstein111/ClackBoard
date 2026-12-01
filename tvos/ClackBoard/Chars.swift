@@ -168,7 +168,7 @@ private func jsNumberCode(_ v: Any) -> Int {
 }
 
 /// JavaScript's String(x) for values that came out of JSON.
-private func jsString(_ v: Any) -> String {
+func jsString(_ v: Any) -> String {
   switch v {
   case is NSNull: return "null"
   case let s as String: return s
