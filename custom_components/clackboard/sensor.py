@@ -15,21 +15,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEnt
 
 
 class BoardSensor(BoardEntity, SensorEntity):
-    """The entity the TV app watches. State is the id of the item showing; the message rides in an attribute,
-    so it has no 255-character limit. Kept out of history: it changes often and can be large."""
+    """The entity the TV app watches. State names the item showing (a source's title, or the id it was posted
+    with). The id and the message are attributes; the message is one so it has no 255-character limit. Kept out
+    of history: it changes often and can be large."""
 
     _unrecorded_attributes = frozenset({"message", "timer", "queue"})
 
     @property
     def native_value(self) -> str:
-        return self.board.current.id if self.board.current else "idle"
+        cur = self.board.current
+        return (cur.name or cur.id)[:255] if cur else "idle"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         cur = self.board.current
         return {
+            "id": cur.id if cur else None,
             "message": cur.message if cur else "",
             "priority": cur.priority if cur else None,
             "timer": self.board.timer,
-            "queue": [{"id": i.id, "priority": i.priority} for i in self.board.queue.items],
+            "queue": [{"id": i.id, "name": i.name or i.id, "priority": i.priority} for i in self.board.queue.items],
         }
