@@ -14,7 +14,7 @@ from homeassistant.helpers.event import async_track_point_in_utc_time, async_tra
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DEFAULT_COLS, DEFAULT_ROWS, DOMAIN, TIMES_UP_SECONDS
+from .const import DEFAULT_COLS, DEFAULT_ROWS, DOMAIN, MAX_COLS, MAX_ROWS, TIMES_UP_SECONDS
 from .queue import DEFAULT_DURATION, BoardQueue, Item
 
 
@@ -106,6 +106,10 @@ class Board:
              transition: str | None = None, speed: str | None = None, weight: float = 1.0,
              entrance: str | None = None, name: str | None = None,
              rows: int | None = None, cols: int | None = None) -> None:
+        # A character grid carries its own size, as it does on the TV, unless the post gives one.
+        grid = message.get("characters") if isinstance(message, dict) else message
+        if isinstance(grid, list) and grid and isinstance(grid[0], list) and grid[0]:
+            rows, cols = rows or min(len(grid), MAX_ROWS), cols or min(len(grid[0]), MAX_COLS)
         # A size that matches the current one changes nothing; a missing one keeps it.
         self.rows = rows or self.rows
         self.cols = cols or self.cols

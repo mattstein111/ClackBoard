@@ -140,6 +140,15 @@ async def test_board_size_stays_until_changed(hass: HomeAssistant, freezer):
     assert (attrs()["rows"], attrs()["cols"]) == (12, 50)
 
 
+async def test_grid_carries_its_size(hass: HomeAssistant):
+    await setup(hass)
+    attrs = lambda: hass.states.get(BOARD).attributes
+    await post(hass, message=[[1] * 30 for _ in range(10)])
+    assert (attrs()["rows"], attrs()["cols"]) == (10, 30)
+    await post(hass, message={"characters": [[2] * 8 for _ in range(3)]})
+    assert (attrs()["rows"], attrs()["cols"]) == (3, 8)
+
+
 async def test_board_size_limits(hass: HomeAssistant):
     import pytest
     import voluptuous as vol

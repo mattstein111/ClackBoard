@@ -113,6 +113,7 @@ Home Assistant text helpers hold at most 255 characters, so a full character gri
 The board is 6 rows by 22 columns, like a Vestaboard, until something changes it. A bigger panel can show a lot more, and a small one can show a few big letters. Tiles keep their shape and fill the screen as far as they can.
 
 - **With the integration:** add `rows` and `cols` to `clackboard.post`. The board keeps that size until a post changes it, and the size survives a Home Assistant restart. Each board has its own size, shown in its sensor's `rows` and `cols` attributes, so the TV picks it up every time it switches to the board.
+- A character grid carries its own size, so posting one sets the board to the grid's size.
 - **With a text helper:** send JSON, `{"text": "...", "rows": 10, "cols": 40}`, or a character grid of any size, which carries its own size. The TV keeps the size until the app restarts.
 - A message without a size keeps the current one. A size that is already showing changes nothing, so it is fine to send the size with every message.
 - A real change rebuilds the board blank, and the message arrives with its entrance (see below).
