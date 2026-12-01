@@ -7,12 +7,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
 from .entity import BoardEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
-    add([RotationSwitch(hass.data[DOMAIN], "rotation")])
+    add([RotationSwitch(entry, "rotation")])
 
 
 class RotationSwitch(BoardEntity, SwitchEntity):

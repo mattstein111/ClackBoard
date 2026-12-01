@@ -63,12 +63,17 @@ class BoardQueue:
     def _of(self, priority: str) -> list[Item]:
         return [i for i in self.items if i.priority == priority]
 
-    def current(self, now: float) -> Item | None:
-        """The item to show at `now`. Advances rotation and starts normal items' clocks."""
+    def current(self, now: float, alerts_only: bool = False) -> Item | None:
+        """The item to show at `now`. Advances rotation and starts normal items' clocks.
+
+        alerts_only is for an empty room: normal items keep their turn and ambient rotation restarts later."""
         self._expire(now)
         if alerts := self._of(ALERT):
             self.rot_at = None
             return max(alerts, key=lambda i: i.posted)
+        if alerts_only:
+            self.rot_at = None
+            return None
         if normals := self._of(NORMAL):
             self.rot_at = None
             if normals[0].shown_at is None:

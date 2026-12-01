@@ -115,3 +115,16 @@ def test_weight_lengthens_dwell():
     assert b.current(29).id == "weather"
     assert b.current(30).id == "quote"
     assert b.current(40).id == "weather"
+
+
+def test_alerts_only_holds_normal_and_pauses_rotation():
+    b = q.BoardQueue(cadence=10)
+    b.post(item("a1", q.AMBIENT))
+    b.post(item("a2", q.AMBIENT))
+    b.post(item("n", q.NORMAL, duration=30))
+    assert b.current(0, alerts_only=True) is None
+    assert b.items[2].shown_at is None
+    b.post(item("al", q.ALERT, duration=5))
+    assert b.current(1, alerts_only=True).id == "al"
+    assert b.current(100).id == "n"
+    assert b.current(131).id == "a1"

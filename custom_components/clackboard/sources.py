@@ -45,9 +45,13 @@ class Source:
         for key in ("active_from", "active_to"):
             if t := _time(self.data.get(key)):
                 self._unsubs.append(async_track_time_change(
-                    self.hass, lambda _now: self._apply(), hour=t.hour, minute=t.minute, second=t.second))
+                    self.hass, self._window_edge, hour=t.hour, minute=t.minute, second=t.second))
         self.listen()
         await self.async_update()
+
+    @callback
+    def _window_edge(self, _now: datetime) -> None:
+        self._apply()
 
     @callback
     def stop(self) -> None:

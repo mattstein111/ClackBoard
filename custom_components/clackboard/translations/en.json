@@ -2,17 +2,28 @@
   "config": {
     "step": {
       "user": {
-        "description": "Adds a message queue for ClackBoard. Point the TV app at the ClackBoard board sensor."
+        "description": "Adds a board: one per TV or room. Point that TV's app at the board's sensor, for example sensor.bedroom_board.",
+        "data": {
+          "name": "Name"
+        },
+        "data_description": {
+          "name": "Usually the room, like Bedroom. Entities are named after it."
+        }
       }
     },
     "abort": {
-      "single_instance_allowed": "ClackBoard is already set up."
+      "already_configured": "A board with that name already exists."
     }
   },
   "entity": {
     "sensor": {
       "board": {
         "name": "Board"
+      }
+    },
+    "binary_sensor": {
+      "occupied": {
+        "name": "Occupied"
       }
     },
     "switch": {
@@ -44,7 +55,7 @@
   "services": {
     "post": {
       "name": "Post",
-      "description": "Queue a message for the board.",
+      "description": "Queue a message. With no target it goes to every board.",
       "fields": {
         "message": {
           "name": "Message",
@@ -78,7 +89,7 @@
     },
     "clear": {
       "name": "Clear",
-      "description": "Remove a message by ID, or everything when no ID is given.",
+      "description": "Remove a message by ID, or everything when no ID is given. With no target it clears every board.",
       "fields": {
         "id": {
           "name": "ID",
@@ -88,7 +99,7 @@
     },
     "timer_start": {
       "name": "Start timer",
-      "description": "Start or restart the board's timer.",
+      "description": "Start or restart the timer on the targeted boards, or every board.",
       "fields": {
         "duration": {
           "name": "Duration",
@@ -98,15 +109,15 @@
     },
     "timer_pause": {
       "name": "Pause timer",
-      "description": "Pause the board's timer."
+      "description": "Pause the timer on the targeted boards, or every board."
     },
     "timer_resume": {
       "name": "Resume timer",
-      "description": "Resume the board's timer."
+      "description": "Resume the timer on the targeted boards, or every board."
     },
     "timer_cancel": {
       "name": "Cancel timer",
-      "description": "Cancel the board's timer."
+      "description": "Cancel the timer on the targeted boards, or every board."
     }
   },
   "config_subentries": {
@@ -378,6 +389,22 @@
       },
       "abort": {
         "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Presence",
+        "description": "Show content only while someone is in the room. When nobody is, the board goes blank except for alerts, and normal messages wait their turn.",
+        "data": {
+          "presence": "Presence or motion sensors",
+          "hold": "Hold time"
+        },
+        "data_description": {
+          "presence": "The room counts as occupied while any of these is on. Leave empty to always show content.",
+          "hold": "How long the board stays on after the last sensor clears."
+        }
       }
     }
   }
