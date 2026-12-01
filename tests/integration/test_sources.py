@@ -40,6 +40,8 @@ async def test_weather(hass: HomeAssistant):
     entry = await setup(hass)
     await add_source(hass, entry, "weather", {"entity_id": "weather.home", "priority": "ambient", "weight": 1})
     assert board(hass).attributes["message"] == "COLLINGWOOD\nRAINY\nNOW 2°\nHIGH 5° LOW 2°\nWIND 3 KM/H"
+    assert board(hass).state == "Weather: home"
+    assert board(hass).attributes["id"].startswith("source_")
 
     hass.states.async_set("weather.home", "sunny", {"temperature": 8, "wind_speed": 3.2, "wind_speed_unit": "km/h"})
     await hass.async_block_till_done()

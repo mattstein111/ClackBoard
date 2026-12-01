@@ -218,7 +218,7 @@ Per board, named after it (shown here for a board called Kitchen):
 
 | Entity | Does |
 |---|---|
-| `sensor.kitchen_board` | What the TV watches. Its state is the `id` showing (or `idle`); the message, timer and queue are attributes, kept out of history |
+| `sensor.kitchen_board` | What the TV watches. Its state names what is showing (a source's title, the `id` a message was posted with, or `idle`); the `id`, message, timer and queue are attributes, kept out of history |
 | `binary_sensor.kitchen_occupied` | On while the board shows content; see Presence. Always on without presence sensors |
 | `switch.kitchen_rotation` | Turns ambient rotation on or off |
 | `number.kitchen_rotation_cadence` | Seconds each ambient message shows before the next |
