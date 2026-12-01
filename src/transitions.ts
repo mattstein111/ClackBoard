@@ -29,14 +29,14 @@ export function plan(style: Style, speed: Speed): Plan {
   let delay: Plan["delay"];
   if (style === "wave") {
     // Diagonal sweep from the top left; rows weigh double so the front leans visibly.
-    const span = COLS - 1 + 2 * (ROWS - 1);
+    const span = Math.max(1, COLS - 1 + 2 * (ROWS - 1));
     delay = (r, c) => ((c + 2 * r) / span) * 1600 * k + jitter(80);
   } else if (style === "curtain") {
-    const mid = (COLS - 1) / 2;
-    delay = (_r, c) => (Math.abs(c - mid) / mid) * 1400 * k + jitter(80);
+    const mid = Math.max(0.5, (COLS - 1) / 2);
+    delay = (_r, c) => (Math.abs(c - (COLS - 1) / 2) / mid) * 1400 * k + jitter(80);
   } else if (style === "drift") {
     // Columns go left to right, each with its own random lag, rows nearly together.
-    const lag = Array.from({ length: COLS }, (_, c) => (c / (COLS - 1)) * 1800 * k + jitter(500));
+    const lag = Array.from({ length: COLS }, (_, c) => (c / Math.max(1, COLS - 1)) * 1800 * k + jitter(500));
     delay = (_r, c) => lag[c] + jitter(60);
   } else {
     delay = () => jitter(350);

@@ -59,7 +59,7 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message 
 
 To hear a change to `src/sound.ts` without a TV, render it to a WAV file: `node tools/sound-render.mjs out.wav board 25` renders all modules changing at 25 fps; the scenes are `board`, `word` (one row) and `tick` (one module).
 
-URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`, `entrance`.
+URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`, `entrance`, `rows`, `cols`.
 
 ### Releases
 
@@ -107,6 +107,17 @@ Notes:
 | Character grid (6 rows x 22 codes) | `{"characters": [[0, 8, 5, ...], ...]}` |
 
 Home Assistant text helpers hold at most 255 characters, so a full character grid will not fit in one.
+
+## Board size
+
+The board is 6 rows by 22 columns, like a Vestaboard, until something changes it. A bigger panel can show a lot more, and a small one can show a few big letters. Tiles keep their shape and fill the screen as far as they can.
+
+- **With the integration:** add `rows` and `cols` to `clackboard.post`. The board keeps that size until a post changes it, and the size survives a Home Assistant restart. Each board has its own size, shown in its sensor's `rows` and `cols` attributes, so the TV picks it up every time it switches to the board.
+- **With a text helper:** send JSON, `{"text": "...", "rows": 10, "cols": 40}`, or a character grid of any size, which carries its own size. The TV keeps the size until the app restarts.
+- A message without a size keeps the current one. A size that is already showing changes nothing, so it is fine to send the size with every message.
+- A real change rebuilds the board blank, and the message arrives with its entrance (see below).
+- Limits are 1 to 24 rows and 1 to 64 columns. Plain text wraps to the current width.
+- Content sources (weather, calendar and so on) still lay out for 22 x 6, centred on a bigger board.
 
 ## Transitions
 

@@ -1,7 +1,24 @@
 // Character codes match the Vestaboard Read/Write API format, so existing message tools carry over.
 
-export const ROWS = 6;
-export const COLS = 22;
+// The board's size. Vestaboard's 6 x 22 by default; a message or Home Assistant can change it,
+// and it stays until changed again. Live bindings, so importers always see the current size.
+export let ROWS = 6;
+export let COLS = 22;
+export const MAX_ROWS = 24;
+export const MAX_COLS = 64;
+
+const clamp = (n: number, max: number, keep: number) =>
+  isFinite(n) && n >= 1 ? Math.min(max, Math.floor(n)) : keep;
+
+/** Change the board size. Returns false, and changes nothing, when it's already that size. */
+export function setSize(rows: unknown, cols: unknown): boolean {
+  const r = clamp(Number(rows), MAX_ROWS, ROWS);
+  const c = clamp(Number(cols), MAX_COLS, COLS);
+  if (r === ROWS && c === COLS) return false;
+  ROWS = r;
+  COLS = c;
+  return true;
+}
 export type Grid = number[][];
 
 export const CODE_TO_CHAR: Record<number, string> = { 0: " " };
@@ -76,7 +93,7 @@ function tokens(text: string): Token[] {
   return words;
 }
 
-/** Word-wrap text to 22 x 6, centred horizontally and vertically. */
+/** Word-wrap text to the board's size, centred horizontally and vertically. */
 export function layout(text: string): Grid {
   const lines: number[][] = [];
   let line: number[] = [];
@@ -110,30 +127,40 @@ export function layout(text: string): Grid {
 }
 
 export interface Message {
-  grid: Grid;
+  text?: string; // laid out by the caller, once the size is settled
+  grid?: Grid;
+  rows?: unknown; // a size change that comes with the message; it stays until changed
+  cols?: unknown;
   transition?: unknown; // per-message overrides, checked by the caller
   speed?: unknown;
   entrance?: unknown;
 }
 
-/** Accept plain text, {"text": ...}, {"characters": grid} or a bare 6 x 22 grid. */
+const isGrid = (d: unknown): d is unknown[][] =>
+  Array.isArray(d) && d.length > 0 && Array.isArray(d[0]) && d[0].length > 0 &&
+  d.every((r) => Array.isArray(r) && r.length === (d[0] as unknown[]).length);
+
+/**
+ * Accept plain text, {"text": ...}, {"characters": grid} or a bare grid. A grid of any size
+ * carries that size with it; "rows" and "cols" set it explicitly.
+ */
 export function parse(input: string): Message {
   let data: unknown;
   try {
     data = JSON.parse(input);
   } catch {
-    return { grid: layout(input) };
+    return { text: input };
   }
-  let opts = {};
+  let opts: Message = {};
   if (data && typeof data === "object" && !Array.isArray(data)) {
-    const obj = data as { characters?: unknown; text?: unknown; transition?: unknown; speed?: unknown; entrance?: unknown };
-    opts = { transition: obj.transition, speed: obj.speed, entrance: obj.entrance };
-    if (obj.characters === undefined) return { grid: layout(String(obj.text ?? "")), ...opts };
+    const obj = data as Record<string, unknown>;
+    opts = { rows: obj.rows, cols: obj.cols, transition: obj.transition, speed: obj.speed, entrance: obj.entrance };
+    if (obj.characters === undefined) return { text: String(obj.text ?? ""), ...opts };
     data = obj.characters;
   }
-  if (Array.isArray(data) && data.length === ROWS &&
-      data.every((r) => Array.isArray(r) && r.length === COLS)) {
-    return { grid: (data as unknown[][]).map((r) => r.map(Number)), ...opts };
+  if (isGrid(data)) {
+    const grid = data.map((r) => r.map(Number));
+    return { rows: grid.length, cols: grid[0].length, ...opts, grid };
   }
-  return { grid: layout(String(data)), ...opts };
+  return { text: String(data), ...opts };
 }

@@ -9,7 +9,7 @@ import WebSocket from "ws";
 
 const [url, pattern, times = "6000"] = process.argv.slice(2);
 const port = 9333;
-const chrome = spawn("google-chrome", [
+const chrome = spawn(process.env.CHROME ?? "google-chrome", [
   "--headless=new", "--no-sandbox", "--hide-scrollbars", "--autoplay-policy=no-user-gesture-required",
   `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "cb-"))}`,
   "--window-size=1920,1080", "about:blank",

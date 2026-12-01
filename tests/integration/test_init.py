@@ -119,3 +119,31 @@ async def test_queue_survives_reload(hass: HomeAssistant, freezer):
     await hass.async_block_till_done()
     assert hass.states.get(BOARD).state == "weather"
     assert hass.states.get(BOARD).attributes["message"] == "SUNNY"
+
+
+async def test_board_size_stays_until_changed(hass: HomeAssistant, freezer):
+    entry = await setup(hass)
+    attrs = lambda: hass.states.get(BOARD).attributes
+    assert (attrs()["rows"], attrs()["cols"]) == (6, 22)
+    await post(hass, message="BIG", rows=12, cols=40)
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 40)
+    await post(hass, message="NO SIZE")  # keeps the current size
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 40)
+    await post(hass, message="SAME", rows=12, cols=40)  # same size, nothing changes
+    await post(hass, message="WIDER", cols=50)  # one side only
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 50)
+    freezer.tick(timedelta(seconds=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert (attrs()["rows"], attrs()["cols"]) == (12, 50)
+
+
+async def test_board_size_limits(hass: HomeAssistant):
+    import pytest
+    import voluptuous as vol
+    await setup(hass)
+    for bad in ({"rows": 0}, {"rows": 25}, {"cols": 65}):
+        with pytest.raises(vol.Invalid):
+            await post(hass, message="X", **bad)

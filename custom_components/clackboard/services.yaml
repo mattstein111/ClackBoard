@@ -35,6 +35,18 @@ post:
       selector:
         select:
           options: [flip, instant, scramble]
+    rows:
+      selector:
+        number:
+          min: 1
+          max: 24
+          mode: box
+    cols:
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
     weight:
       default: 1
       selector:

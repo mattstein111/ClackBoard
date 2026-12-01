@@ -14,7 +14,7 @@ from homeassistant.helpers.event import async_track_point_in_utc_time, async_tra
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, TIMES_UP_SECONDS
+from .const import DEFAULT_COLS, DEFAULT_ROWS, DOMAIN, TIMES_UP_SECONDS
 from .queue import DEFAULT_DURATION, BoardQueue, Item
 
 
@@ -46,6 +46,7 @@ class Board:
         self.queue = BoardQueue()
         self.timer: dict[str, float | None] | None = None  # {"ends_at": epoch s, "paused": s left or None}
         self.current: Item | None = None
+        self.rows, self.cols = DEFAULT_ROWS, DEFAULT_COLS
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}")
         self._listeners: list[Callable[[], None]] = []
         self._unsub: CALLBACK_TYPE | None = None
@@ -62,6 +63,8 @@ class Board:
         if data := await self._store.async_load():
             self.queue = BoardQueue.from_dict(data.get("queue", {}))
             self.timer = data.get("timer")
+            self.rows = data.get("rows", DEFAULT_ROWS)
+            self.cols = data.get("cols", DEFAULT_COLS)
         if self.presence:
             self._presence_unsubs.append(async_track_state_change_event(
                 self.hass, self.presence, self._presence_event))
@@ -101,7 +104,11 @@ class Board:
     @callback
     def post(self, message: Any, priority: str, duration: float | None = None, item_id: str | None = None,
              transition: str | None = None, speed: str | None = None, weight: float = 1.0,
-             entrance: str | None = None, name: str | None = None) -> None:
+             entrance: str | None = None, name: str | None = None,
+             rows: int | None = None, cols: int | None = None) -> None:
+        # A size that matches the current one changes nothing; a missing one keeps it.
+        self.rows = rows or self.rows
+        self.cols = cols or self.cols
         if item_id is None:
             self._seq += 1
             item_id = f"{priority}-{int(dt_util.utcnow().timestamp())}-{self._seq}"
@@ -159,7 +166,8 @@ class Board:
         if times:
             self._unsub = async_track_point_in_utc_time(
                 self.hass, self.refresh, datetime.fromtimestamp(min(times) + 0.05, timezone.utc))
-        self._store.async_delay_save(lambda: {"queue": self.queue.as_dict(), "timer": self.timer}, 1)
+        self._store.async_delay_save(
+            lambda: {"queue": self.queue.as_dict(), "timer": self.timer, "rows": self.rows, "cols": self.cols}, 1)
         for fn in list(self._listeners):
             fn()
 
