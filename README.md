@@ -59,7 +59,7 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123; type a message 
 
 To hear a change to `src/sound.ts` without a TV, render it to a WAV file: `node tools/sound-render.mjs out.wav board 25` renders all modules changing at 25 fps; the scenes are `board`, `word` (one row) and `tick` (one module).
 
-URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`.
+URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`, `entrance`.
 
 ### Releases
 
@@ -127,6 +127,18 @@ Speed is slow, normal or fast. A message can override both by being JSON:
 ```
 
 Timer countdowns always flip digit by digit, whatever the transition.
+
+### Entrance
+
+How the first message arrives when the app starts, for example when an automation switches the TV from Art Mode back to the board. Later messages flip as usual.
+
+| Entrance | Looks like |
+|---|---|
+| `flip` | Flips in from a blank board (the default) |
+| `instant` | Already in place, as if the board had been showing it all along |
+| `scramble` | Every tile starts on a random flap, then flips to the message |
+
+Set it in the message, `{"text": "GOOD MORNING", "entrance": "instant"}`, or with the integration's `entrance` field. A blank message doesn't count as the first one, so blanking the board before switching to it still works.
 
 The Apple TV app has no setup screen yet, so it reads its default from the `Transition` and `Speed` keys in `Config.plist`. In the simulator, the `-transition` and `-speed` launch arguments override them.
 

@@ -4,7 +4,7 @@ import { Countdown, TIMES_UP } from "./countdown";
 import { HomeAssistant } from "./ha";
 import { loadSettings, Settings, Setup } from "./setup";
 import { FlapSound } from "./sound";
-import { isSpeed, isStyle, plan } from "./transitions";
+import { isEntrance, isSpeed, isStyle, plan } from "./transitions";
 
 // Optional defaults injected at build time from .env. Settings saved on the setup screen
 // override them, and URL parameters override both for development.
@@ -40,9 +40,17 @@ function start(): void {
   let message = "";
   let timerText: string | null = null;
   const countdown = new Countdown();
+  // The first message with anything on it, after the app starts, makes the board's entrance.
+  let entered = false;
   // A message's own transition or speed wins, then a URL parameter, then the setup screen's choice.
   const flip = (text: string, at: number) => {
     const m = parse(text);
+    if (!entered && m.grid.some((row) => row.some((code) => code !== 0))) {
+      entered = true;
+      const how = [m.entrance, param("entrance")].find(isEntrance) ?? "flip";
+      if (how === "instant") return board.place(m.grid);
+      if (how === "scramble") board.scramble();
+    }
     const tr = [m.transition, param("transition")].find(isStyle) ?? setup.look.transition;
     const sp = [m.speed, param("speed")].find(isSpeed) ?? setup.look.speed;
     board.set(m.grid, at, false, plan(tr, sp));

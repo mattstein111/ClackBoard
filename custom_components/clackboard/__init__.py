@@ -23,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .board import Board
-from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, SPEEDS, STYLES
+from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, ENTRANCES, SPEEDS, STYLES
 from .queue import NORMAL, PRIORITIES
 from .sources import SOURCES
 
@@ -50,6 +50,7 @@ POST_SCHEMA = vol.Schema({
     vol.Optional("id"): cv.string,
     vol.Optional("transition"): vol.In(STYLES),
     vol.Optional("speed"): vol.In(SPEEDS),
+    vol.Optional("entrance"): vol.In(ENTRANCES),
     vol.Optional("weight", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=10)),
 })
 CLEAR_SCHEMA = vol.Schema({**TARGET, vol.Optional("id"): cv.string})
@@ -78,6 +79,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 d["message"], d["priority"],
                 d["duration"].total_seconds() if "duration" in d else None,
                 d.get("id"), d.get("transition"), d.get("speed"), d["weight"],
+                entrance=d.get("entrance"),
             )
 
     async def clear(call: ServiceCall) -> None:

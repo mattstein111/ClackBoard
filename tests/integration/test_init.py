@@ -62,6 +62,15 @@ async def test_full_grid_and_transition(hass: HomeAssistant):
     assert len(hass.states.get(BOARD).attributes["message"]) > 255
 
 
+async def test_entrance(hass: HomeAssistant):
+    await setup(hass)
+    await post(hass, message="GOOD MORNING", entrance="instant")
+    assert json.loads(hass.states.get(BOARD).attributes["message"]) == {"text": "GOOD MORNING", "entrance": "instant"}
+    await hass.services.async_call(DOMAIN, "clear", {}, blocking=True)
+    await post(hass, message="HELLO")
+    assert hass.states.get(BOARD).attributes["message"] == "HELLO"  # no entrance, plain text as before
+
+
 async def test_rotation_entities(hass: HomeAssistant, freezer):
     await setup(hass)
     await post(hass, message="A", priority="ambient", id="a")

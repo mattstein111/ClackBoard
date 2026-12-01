@@ -18,11 +18,11 @@ from .const import DOMAIN, TIMES_UP_SECONDS
 from .queue import DEFAULT_DURATION, BoardQueue, Item
 
 
-def compose(message: Any, transition: str | None, speed: str | None) -> str:
-    """The string the TV parses: plain text, or JSON when it carries a grid or a transition."""
+def compose(message: Any, transition: str | None, speed: str | None, entrance: str | None = None) -> str:
+    """The string the TV parses: plain text, or JSON when it carries a grid, a transition or an entrance."""
     if not isinstance(message, str):
         message = json.dumps(message if isinstance(message, dict) else {"characters": message})
-    if not (transition or speed):
+    if not (transition or speed or entrance):
         return message
     try:
         data = json.loads(message)
@@ -34,6 +34,8 @@ def compose(message: Any, transition: str | None, speed: str | None) -> str:
         data["transition"] = transition
     if speed:
         data["speed"] = speed
+    if entrance:
+        data["entrance"] = entrance
     return json.dumps(data, separators=(",", ":"))
 
 
@@ -99,13 +101,13 @@ class Board:
     @callback
     def post(self, message: Any, priority: str, duration: float | None = None, item_id: str | None = None,
              transition: str | None = None, speed: str | None = None, weight: float = 1.0,
-             name: str | None = None) -> None:
+             entrance: str | None = None, name: str | None = None) -> None:
         if item_id is None:
             self._seq += 1
             item_id = f"{priority}-{int(dt_util.utcnow().timestamp())}-{self._seq}"
         self.queue.post(Item(
             id=item_id,
-            message=compose(message, transition, speed),
+            message=compose(message, transition, speed, entrance),
             priority=priority,
             duration=DEFAULT_DURATION[priority] if duration is None else duration,
             posted=dt_util.utcnow().timestamp(),
