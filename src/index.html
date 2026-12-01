@@ -21,6 +21,8 @@
     #setup button { margin-top: 1vh; padding: 1.4vh 4vh; font-size: 3vh; font-weight: bold; color: #0c0c0c;
                     background: #f0f0ec; border: 0.3vh solid #f0f0ec; border-radius: 0.6vh; }
     #setup input:focus, #setup button:focus { outline: none; border-color: #FFB81C; box-shadow: 0 0 0 0.4vh #FFB81C; }
+    #setup .look { display: flex; gap: 2vh; margin-bottom: 2.4vh; }
+    #setup button.choice { margin-top: 0; font-weight: normal; color: #f0f0ec; background: #0c0c0c; border-color: #333; }
     #setup-msg { min-height: 3.2vh; margin: 2.4vh 0 0; font-size: 2.6vh; color: #FFB81C; }
     #setup .hint { margin: 2vh 0 0; font-size: 2.1vh; line-height: 1.4; color: #888; }
   </style>
@@ -38,6 +40,10 @@
         <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <label>Message entity
         <input id="ha-entity" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="look">
+        <button id="transition" type="button" class="choice"></button>
+        <button id="speed" type="button" class="choice"></button>
+      </div>
       <button id="connect">Connect</button>
       <p id="setup-msg"></p>
       <p class="hint">Create the token in Home Assistant under your profile, on the Security tab.

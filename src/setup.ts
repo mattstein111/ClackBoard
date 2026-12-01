@@ -1,6 +1,7 @@
 // Setup screen: Home Assistant address, token and entity, entered with the TV remote
 // (or a phone keyboard) and saved in localStorage on the TV.
 import { testConnection } from "./ha";
+import { isSpeed, isStyle, Speed, SPEEDS, Style, STYLES } from "./transitions";
 
 export interface Settings {
   haUrl: string;
@@ -10,6 +11,12 @@ export interface Settings {
 
 export const DEFAULT_ENTITY = "input_text.clackboard_message";
 const KEY = "clackboard.settings";
+const LOOK_KEY = "clackboard.look";
+
+export interface Look {
+  transition: Style;
+  speed: Speed;
+}
 
 // Tizen remote and IME key codes.
 const KEY_BACK = 10009;
@@ -22,6 +29,24 @@ export function loadSettings(): Partial<Settings> {
     return {};
   }
 }
+
+export function loadLook(): Look {
+  let l: Partial<Look> = {};
+  try {
+    l = JSON.parse(localStorage.getItem(LOOK_KEY) || "{}");
+  } catch {}
+  return { transition: isStyle(l.transition) ? l.transition : "classic", speed: isSpeed(l.speed) ? l.speed : "normal" };
+}
+
+function saveLook(l: Look): void {
+  try {
+    localStorage.setItem(LOOK_KEY, JSON.stringify(l));
+  } catch {}
+}
+
+const title = (s: string) => s[0].toUpperCase() + s.slice(1);
+const cycle = <T>(list: readonly T[], cur: T, step: number) =>
+  list[(list.indexOf(cur) + step + list.length) % list.length];
 
 function saveSettings(s: Settings): void {
   try {
@@ -41,12 +66,19 @@ export class Setup {
   private token = document.getElementById("ha-token") as HTMLInputElement;
   private entity = document.getElementById("ha-entity") as HTMLInputElement;
   private button = document.getElementById("connect") as HTMLButtonElement;
+  private transition = document.getElementById("transition") as HTMLButtonElement;
+  private speed = document.getElementById("speed") as HTMLButtonElement;
+  look = loadLook();
   private msg = document.getElementById("setup-msg")!;
   private canCancel = false;
   private busy = false;
 
   constructor(private onSave: (s: Settings) => void) {
     this.button.addEventListener("click", () => this.submit());
+    // Transition and speed apply straight away, without reconnecting; OK or a tap cycles them.
+    this.transition.addEventListener("click", () => this.change("transition", 1));
+    this.speed.addEventListener("click", () => this.change("speed", 1));
+    this.showLook();
     // A tap outside the panel closes it; stopPropagation keeps the board's tap handler from reopening it.
     this.el.addEventListener("click", (e) => {
       if (e.target !== this.el || !this.canCancel) return;
@@ -67,6 +99,18 @@ export class Setup {
     (empty ?? this.button).focus();
   }
 
+  private change(which: keyof Look, step: number): void {
+    if (which === "transition") this.look.transition = cycle(STYLES, this.look.transition, step);
+    else this.look.speed = cycle(SPEEDS, this.look.speed, step);
+    saveLook(this.look);
+    this.showLook();
+  }
+
+  private showLook(): void {
+    this.transition.textContent = `Transition: ${title(this.look.transition)}`;
+    this.speed.textContent = `Speed: ${title(this.look.speed)}`;
+  }
+
   hide(): void {
     this.el.hidden = true;
     this.isOpen = false;
@@ -76,9 +120,13 @@ export class Setup {
   // Up/down move between fields because TV browsers have no Tab key; left/right and OK keep
   // their defaults so the caret and the on-screen keyboard still work.
   key(e: KeyboardEvent): void {
-    const items: HTMLElement[] = [this.url, this.token, this.entity, this.button];
+    const items: HTMLElement[] = [this.url, this.token, this.entity, this.transition, this.speed, this.button];
     const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.keyCode === 40 || e.keyCode === KEY_IME_DONE) {
+    const lookKey = i === 3 ? "transition" : i === 4 ? "speed" : null;
+    if (lookKey && (e.keyCode === 37 || e.keyCode === 39)) {
+      this.change(lookKey, e.keyCode === 39 ? 1 : -1);
+      e.preventDefault();
+    } else if (e.keyCode === 40 || e.keyCode === KEY_IME_DONE) {
       items[Math.min(i + 1, items.length - 1)].focus();
       e.preventDefault();
     } else if (e.keyCode === 38) {

@@ -109,22 +109,30 @@ export function layout(text: string): Grid {
   return grid;
 }
 
+export interface Message {
+  grid: Grid;
+  transition?: unknown; // per-message overrides, checked by the caller
+  speed?: unknown;
+}
+
 /** Accept plain text, {"text": ...}, {"characters": grid} or a bare 6 x 22 grid. */
-export function parse(input: string): Grid {
+export function parse(input: string): Message {
   let data: unknown;
   try {
     data = JSON.parse(input);
   } catch {
-    return layout(input);
+    return { grid: layout(input) };
   }
+  let opts = {};
   if (data && typeof data === "object" && !Array.isArray(data)) {
-    const obj = data as { characters?: unknown; text?: unknown };
-    if (obj.characters === undefined) return layout(String(obj.text ?? ""));
+    const obj = data as { characters?: unknown; text?: unknown; transition?: unknown; speed?: unknown };
+    opts = { transition: obj.transition, speed: obj.speed };
+    if (obj.characters === undefined) return { grid: layout(String(obj.text ?? "")), ...opts };
     data = obj.characters;
   }
   if (Array.isArray(data) && data.length === ROWS &&
       data.every((r) => Array.isArray(r) && r.length === COLS)) {
-    return (data as unknown[][]).map((r) => r.map(Number));
+    return { grid: (data as unknown[][]).map((r) => r.map(Number)), ...opts };
   }
-  return layout(String(data));
+  return { grid: layout(String(data)), ...opts };
 }
