@@ -128,7 +128,7 @@ The `input_text` helper is the simple way to drive the board. The ClackBoard int
 
 1. In HACS, open the menu, choose **Custom repositories**, and add `https://github.com/paulmona/ClackBoard` as an **Integration**. Install **ClackBoard** and restart Home Assistant.
 2. Go to **Settings > Devices & services > Add integration** and add **ClackBoard**. There is nothing to configure.
-3. In the TV app's setup screen, set the entity to `sensor.clackboard_board`. On Apple TV, set `CLACKBOARD_ENTITY` in `Config.plist` instead. Messages and timers both work with a regular (non-admin) user.
+3. In the TV app's setup screen, set the entity to the ClackBoard board sensor, `sensor.clackboard_board`. If you put the ClackBoard device in an area, Home Assistant adds the area to the name, for example `sensor.living_room_clackboard_board`; check **Settings > Devices & services > ClackBoard** for yours. On Apple TV, set `CLACKBOARD_ENTITY` in `Config.plist` instead. Messages and timers both work with a regular (non-admin) user.
 
 To install without HACS, copy `custom_components/clackboard` into your Home Assistant `config/custom_components/` folder.
 
@@ -162,6 +162,8 @@ data:
 `message` takes the same formats as the text helper (text, colour tags, JSON, or a 6 x 22 character grid as a list). `transition` and `speed` override the board's style for that message. `clackboard.clear` removes a message by `id`, or everything without one.
 
 ### Entities
+
+Names shown without an area; with one, they gain its prefix (`sensor.living_room_clackboard_board`).
 
 | Entity | Does |
 |---|---|
