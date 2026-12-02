@@ -71,6 +71,23 @@ async def test_entrance(hass: HomeAssistant):
     assert hass.states.get(BOARD).attributes["message"] == "HELLO"  # no entrance, plain text as before
 
 
+async def test_emoji(hass: HomeAssistant):
+    await setup(hass)
+    await post(hass, message="PACKAGE 📦")
+    assert hass.states.get(BOARD).attributes["message"] == "PACKAGE 📦"  # plain text passes straight through
+    await hass.services.async_call(DOMAIN, "clear", {}, blocking=True)
+    await post(hass, message="GO 🇨🇦", emoji="colour")
+    assert hass.states.get(BOARD).attributes["message"] == '{"text":"GO 🇨🇦","emoji":"colour"}'
+    await hass.services.async_call(DOMAIN, "clear", {}, blocking=True)
+    await post(hass, message="GO 🇺🇸", emoji="color")  # US spelling, sent to the TV as colour
+    assert hass.states.get(BOARD).attributes["message"] == '{"text":"GO 🇺🇸","emoji":"colour"}'
+    await hass.services.async_call(DOMAIN, "clear", {}, blocking=True)
+    await post(hass, message=[["🎃", "A"], [0, "👻"]], priority="alert")
+    attrs = hass.states.get(BOARD).attributes
+    assert json.loads(attrs["message"]) == {"characters": [["🎃", "A"], [0, "👻"]]}
+    assert (attrs["rows"], attrs["cols"]) == (2, 2)
+
+
 async def test_rotation_entities(hass: HomeAssistant, freezer):
     await setup(hass)
     await post(hass, message="A", priority="ambient", id="a")

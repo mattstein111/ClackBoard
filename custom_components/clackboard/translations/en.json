@@ -85,6 +85,10 @@
           "name": "Entrance",
           "description": "How this message arrives if it is the first one after the TV switches to the board: flip in from blank (default), instant (already in place) or scramble."
         },
+        "emoji": {
+          "name": "Emoji style",
+          "description": "How emoji in this message are drawn: mono (one colour, like the letters) or colour. Leave empty for the TV's default."
+        },
         "rows": {
           "name": "Rows",
           "description": "The board's number of rows (1 to 24) while this message shows. It stays after that until another message changes it; leave empty to keep the current size."

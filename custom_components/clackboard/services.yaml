@@ -35,6 +35,10 @@ post:
       selector:
         select:
           options: [flip, instant, scramble]
+    emoji:
+      selector:
+        select:
+          options: [mono, colour]
     rows:
       selector:
         number:
