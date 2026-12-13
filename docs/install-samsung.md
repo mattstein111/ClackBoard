@@ -35,7 +35,7 @@ Notes:
 - The app runs only while open in normal TV mode. On The Frame it does not run in Art Mode.
 - The certificate is tied to that TV. A different TV needs its device ID added to the certificate.
 - If you built with a `.env`, the `.wgt` contains your Home Assistant token. Do not share it.
-- If `tizen install` fails with `install failed[118, -12] ... Invalid format of certificate in signature` on a TV that took the same certificate before, check that the TV can reach the internet, then restart it (hold the remote's power button until the TV restarts) and install again. On a 2024 Frame kept offline, an install failed 11 days after the last good one; being online for 10 minutes did not fix it, and being online through a restart did. Afterwards, installs worked offline again.
+- If `tizen install` fails with `install failed[118, -12] ... Invalid format of certificate in signature` on a TV that took the same certificate before, check that the TV can reach the internet, then restart it (hold the remote's power button until the TV restarts) and install again. On a 2024 Frame kept offline, an install failed 11 days after the last good one; being online for 10 minutes did not fix it, and being online through a restart did. Afterwards, installs worked offline again. A 2022 Frame (Tizen 6.5) behaved the same way: a restart while offline did not help, and a restart while online did.
 
 ## The Frame: show messages, then go back to Art Mode
 
